@@ -24,6 +24,12 @@
     <h3>Where are the detailed instructions?</h3>
     <p>You want to read the <A HREF='https://github.com/ctnadovich/ebrevet#readme'>Detailed Instructions for eBrevet</A>? No kidding? Really?</p> 
 
+    <h3>Those instructions are lame, are there any other resources?</h3>
+    <p>Here are some guides written by various regions, maybe these are better for you: 
+        <ul><li><A HREF=https://azrandos.com/ebrevet-guide>Arizona</A></li>
+        <li><A HREF=https://parandonneurs.blogspot.com/2023/06/electronic-proof-of-passage-with-ebrevet.html>Pennsylvania</a></li>
+        </ul>
+    </p>
  
     <h3>Can a throw away my paper brevet card?</h3>
     <p><b>NO!</b> This app does not eliminate your need for a paper brevet card!  Admittedly, eBrevet is an "electronic brevet card" 

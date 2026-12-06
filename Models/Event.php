@@ -51,7 +51,8 @@ class Event extends Model
         $sql =
             "SELECT event.id as event_id, event.*, region.*, 
             s1.code as start_state, s2.code as region_state,
-            event_timezone_name as timezone_name
+            event_timezone_name as timezone_name,
+            " . \App\Libraries\RideOptions::select_sql() . "
             from event, region, state as s1, state as s2
             WHERE event.id = '$local_event_id' and
             region.id = '$club_acp_code' and 
@@ -69,7 +70,8 @@ class Event extends Model
         $sql =
             "SELECT event.id as event_id, event.*, region.*, 
             s1.code as start_state, s2.code as region_state,
-            event_timezone_name as timezone_name
+            event_timezone_name as timezone_name,
+            " . \App\Libraries\RideOptions::select_sql() . "
             from event, region, state as s1, state as s2
             WHERE event.region_id=region.id and 
             s1.id=event.start_state_id and 

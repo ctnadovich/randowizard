@@ -139,6 +139,9 @@ class RegionCrud extends BaseController
 
         $crud->setTexteditor(['region_description']);
 
+        // Ride options: one nullable column each, blank means not set
+        (new \App\Libraries\RideOptions())->add_crud_fields($crud);
+
 
         $output = $crud->render();
 

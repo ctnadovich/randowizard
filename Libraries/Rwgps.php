@@ -59,6 +59,8 @@
 
         public function __construct(){
 			// parent::__construct();
+			// Ride options may be set per control in the description
+			$this->valid_controle_keys=array_merge($this->valid_controle_keys, RideOptions::CONTROL_OPTIONS);
 		}
 	 
 	public function get_route($route_id, $auto_fetch=true){
@@ -284,6 +286,7 @@ ini_set('memory_limit', '1024M'); // or you could use 1G
 							foreach($ca as $k=>$v){
 								if(false === array_search($k, $this->valid_controle_keys)) $warnings[]="Unrecognized attribute '$k' for controle $controle_num";
 							}
+							$warnings=array_merge($warnings, (new RideOptions())->attribute_warnings($ca, $controle_num));
 							if(empty($ca['name'])) $warnings[]="Controle $controle_num has no name  set.";
 							if(empty($ca['address'])) $warnings[]="Controle $controle_num has no address  set.";
 							if(empty($ca['style'])) $warnings[]="Controle $controle_num has no style  set.";

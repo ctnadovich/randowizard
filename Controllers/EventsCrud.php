@@ -172,6 +172,9 @@ class EventsCrud extends BaseController
 
         $crud->callbackAfterUpdate([$this, '_set_last_change_time']);
 
+        // Ride options: one nullable column each, blank means not set
+        (new \App\Libraries\RideOptions())->add_crud_fields($crud);
+
         $output = $crud->render();
 
         $this->viewData = array_merge((array)$output, $this->viewData);

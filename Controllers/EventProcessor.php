@@ -274,6 +274,9 @@ class EventProcessor extends BaseController
 			$controls_extra[] = compact('open_datetime', 'close_datetime', 'lat', 'long');
 		}
 
+		// Ride options set in the control descriptions, keyed like $controls
+		$route_event['control_ride_options'] = (new \App\Libraries\RideOptions())->control_options($route_controles);
+
 		// More Event Data
 
 		$start_city = $event['start_city'];
@@ -512,7 +515,7 @@ class EventProcessor extends BaseController
 		$event_id = $event_code;  // published event ID is two part code
 		$name = $event_name;
 		$type = $event_type;
-		return compact(
+		$published = compact(
 			'event_id',
 			'name',
 			'distance',
@@ -534,6 +537,16 @@ class EventProcessor extends BaseController
 			'organizer_phone',
 			'start_time_window',
 			'controls'
+		);
+
+		// Ride options, if any were set for the region, event or controls
+		$rideOptions = new \App\Libraries\RideOptions();
+		$stored = $rideOptions->publish_input($route_event['event'] ?? []);
+		return $rideOptions->publish(
+			$published,
+			$route_event['region_ride_options'] ?? $stored['region_ride_options'],
+			$route_event['event_ride_options'] ?? $stored['event_ride_options'],
+			$route_event['control_ride_options'] ?? []
 		);
 	}
 

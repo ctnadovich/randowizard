@@ -1,0 +1,19 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+// Replace these examples in your application's private configuration.
+$config['organization'] = 'Example Bicycle Club';
+$config['sender_email'] = 'postmaster@example.org';
+$config['icon_css'] = 'assets/fontawesome/css/all.min.css';
+$config['recipients'] = [
+    'default' => [
+        'name' => 'Jane Smith',
+        'title' => 'Club President',
+        'email' => 'president@example.org',
+    ],
+    'webmaster' => [
+        'name' => 'John Jones',
+        'title' => 'Webmaster',
+        'email' => 'webmaster@example.org',
+    ],
+];

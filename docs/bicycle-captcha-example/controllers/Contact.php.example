@@ -1,0 +1,73 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Contact extends CI_Controller
+{
+    public function index()
+    {
+        $this->inquiry('default');
+    }
+
+    public function webmaster()
+    {
+        $this->inquiry('webmaster');
+    }
+
+    private function inquiry($role)
+    {
+        $this->load->helper(['form', 'url']);
+        $this->config->load('contact', true);
+        $settings = $this->config->item('contact');
+        $recipient = $settings['recipients'][$role];
+        $this->load->library('form_validation');
+        $this->load->library('bicycle_captcha', ['scope' => 'contact_'.$role]);
+        $this->output->set_header('Cache-Control: no-store');
+
+        $data = [
+            'organization' => $settings['organization'],
+            'name' => $recipient['name'],
+            'title' => $recipient['title'],
+            'icon_css' => base_url($settings['icon_css']),
+            'send_failed' => false,
+        ];
+
+        if ($this->input->method() === 'post') {
+            $validation = $this->form_validation;
+            $validation->set_rules('name', 'Name', 'trim|required|max_length[100]');
+            $validation->set_rules('email', 'Email', 'trim|required|valid_email|max_length[254]');
+            $validation->set_rules('subject', 'Subject', 'trim|required|max_length[120]');
+            $validation->set_rules('message', 'Message', 'trim|required|max_length[3000]');
+            $this->bicycle_captcha->set_rules();
+
+            // CI3 can validate arrays element by element. These fields must be strings.
+            foreach (['name', 'email', 'subject', 'message'] as $field) {
+                if (is_array($this->input->post($field))) {
+                    show_error('Invalid contact form data.', 400);
+                }
+            }
+
+            if ($validation->run()) {
+                $this->load->library('email');
+                $this->email->clear(true);
+                $this->email->set_mailtype('text');
+                $this->email->from($settings['sender_email'], $settings['organization']);
+                $this->email->to($recipient['email']);
+                $name = str_replace(["\r", "\n"], ' ', $this->input->post('name'));
+                $subject = str_replace(["\r", "\n"], ' ', $this->input->post('subject'));
+                $this->email->reply_to($this->input->post('email'), $name);
+                $this->email->subject($subject);
+                $this->email->message($this->input->post('message')."\n\nFrom: ".$name);
+
+                if ($this->email->send()) {
+                    $this->load->view('contact_success', $data);
+                    return;
+                }
+                log_message('error', 'Contact email submission failed for role '.$role);
+                $data['send_failed'] = true;
+            }
+        }
+
+        // Both validation and delivery failures need a new single-use challenge.
+        $this->load->view('contact_form', $data);
+    }
+}

@@ -97,7 +97,7 @@ class MemberCrud extends BaseController
             }, true);
         }
 
-        $crud->columns(['first', 'last', 'email', 'Region']);
+        $crud->columns(['first', 'last', 'email', 'phone', 'Region']);
 
         // Comma separated list of authorized regions to display in datagrid
         $crud->callbackColumn('Region', function ($value, $row) use ($authorized_regions) {
@@ -129,14 +129,17 @@ class MemberCrud extends BaseController
         });
 
 
-        $crud->addFields(['first', 'last', 'email', 'password_hash', 'region']);
-        $crud->editFields(['first', 'last', 'password_hash']);
+        $crud->addFields(['first', 'last', 'email', 'phone', 'password_hash', 'region']);
+        $crud->editFields(['first', 'last', 'phone', 'password_hash']);
+        $crud->displayAs('phone', 'Phone');
         $crud->fieldType('password_hash', 'password');
         $crud->displayAs('password_hash', 'Password');
 
         $crud->setRule('email', 'Email Address', 'trim|required|valid_email|is_unique[user.email]');
         $crud->setRule('first', 'First Name', 'trim|required|alpha_space');
         $crud->setRule('last', 'Last Name', 'trim|required|alpha_space');
+        $crud->requiredFields(['phone']);
+        $crud->setRule('phone', 'Phone', 'required|max_length[64]');
         $crud->setRule('password_hash', 'Password', 'trim|required|min_length[8]');
 
         // We replace the actual password with not_a_password, which consequently, 
@@ -175,7 +178,7 @@ class MemberCrud extends BaseController
         $crud->callbackInsert([$this, 'insert_with_region']);
 
         // Convert plaintext password to hash and save only if the password was changed
-        $crud->callbackBeforeUpdate([$this, 'update_password']);
+        $crud->callbackBeforeUpdate([$this, 'prepareProfileUpdate']);
 
         $crud->callbackAfterDelete(function ($stateParameters) use($rbaModel) {
             $rbaModel->deleteRBAUser($stateParameters->primaryKeyValue);
@@ -237,6 +240,7 @@ class MemberCrud extends BaseController
 
         $region_id = $stateParameters->data['region'];
         unset($stateParameters->data['region']);
+        $stateParameters->data['phone'] = trim($stateParameters->data['phone']);
 
         $stateParameters = $this->hash_password($stateParameters);
 
@@ -248,8 +252,10 @@ class MemberCrud extends BaseController
         return $stateParameters;
     }
 
-    public function update_password($stateParameters)
+    public function prepareProfileUpdate($stateParameters)
     {
+        $stateParameters->data['phone'] = trim($stateParameters->data['phone']);
+
         $password = $stateParameters->data['password_hash'];
         if (!empty($password) && $password != $this->not_a_password) {
             $stateParameters->data['password_hash'] = password_hash($password, PASSWORD_DEFAULT);

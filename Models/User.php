@@ -28,6 +28,6 @@ class User extends Model
     protected $table      = 'user';
     protected $primaryKey = 'id';
     protected $returnType     = 'array';
-    protected $allowedFields = ['first','last','email','password_hash'];
+    protected $allowedFields = ['first','last','email','phone','password_hash'];
 
 }

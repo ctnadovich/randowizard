@@ -1,5 +1,23 @@
 <?php
 
+//    Randonneuring.org Website Software
+//    Copyright (C) 2026 Chris Nadovich
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    https://randonneuring.org/LICENSE.txt
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace App\Controllers;
 
 use App\Libraries\Bicycle_captcha;
@@ -34,9 +52,10 @@ class Contact extends BaseController
 
         $scope = 'contact_' . hash('sha256', serialize([$destination, $code, $recipient->email()]));
         $this->viewData['recipient'] = $recipient->viewData();
+        $regionId = $this->viewData['recipient']['region_id'];
         $this->viewData['title'] = 'Contact';
         if ($method === 'GET' && $this->session->getFlashdata('contact_sent') === $scope) {
-            return $this->load_view(['contact_success']);
+            return $this->load_view(['contact_success'], $regionId);
         }
 
         $captcha = new Bicycle_captcha(['scope' => $scope]);
@@ -86,7 +105,7 @@ class Contact extends BaseController
 
         $this->viewData['fields'] = $fields;
         $this->viewData['captcha'] = $captcha->render();
-        return $this->load_view(['contact_form']);
+        return $this->load_view(['contact_form'], $regionId);
     }
 
     private function sendMessage(ContactRecipient $recipient, array $fields): bool

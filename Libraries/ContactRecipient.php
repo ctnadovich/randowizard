@@ -1,5 +1,23 @@
 <?php
 
+//    Randonneuring.org Website Software
+//    Copyright (C) 2026 Chris Nadovich
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    https://randonneuring.org/LICENSE.txt
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace App\Libraries;
 
 use InvalidArgumentException;
@@ -28,7 +46,8 @@ final class ContactRecipient
             return new self(
                 model('Rba')->getContactByRegion((int) $region['id']),
                 'Regional Contact',
-                $region['region_name']
+                $region['region_name'],
+                (int) $region['id']
             );
         }
 
@@ -45,6 +64,7 @@ final class ContactRecipient
             $roles->getContactByRole($role['role']),
             $role['title'],
             '',
+            null,
             $role['description'] ?? ''
         );
     }
@@ -63,10 +83,10 @@ final class ContactRecipient
 
         $context = $events->nameDist($event) . ' (' . $events->getEventCode($event) . ')'
             . ' — ' . $event['region_name'];
-        return new self($user, $title, $context);
+        return new self($user, $title, $context, (int) $event['region_id']);
     }
 
-    private function __construct(?array $user, string $title, string $context, string $description = '')
+    private function __construct(?array $user, string $title, string $context, ?int $regionId, string $description = '')
     {
         if (!$user || !filter_var($user['email'], FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('No contact is available for this destination.');
@@ -76,6 +96,7 @@ final class ContactRecipient
             'name' => trim($user['first'] . ' ' . $user['last']),
             'title' => $title,
             'context' => $context,
+            'region_id' => $regionId,
             'description' => $description,
         ];
     }

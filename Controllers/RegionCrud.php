@@ -24,7 +24,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
-use App\Libraries\GroceryCrud;
+use App\Libraries\RegionGrid;
 
 class RegionCrud extends BaseController
 {
@@ -40,10 +40,10 @@ class RegionCrud extends BaseController
     }
 
 
-    public function region()
+    public function region($scope = 'all')
     {
 
-        $crud = new GroceryCrud();
+        $crud = new RegionGrid();
         $crud->setTable('region');
         // $crud->setRelation('event_timezone_id', 'tz', '{name}');
         $crud->setRelation('state_id', 'state', '{fullname}');
@@ -51,7 +51,22 @@ class RegionCrud extends BaseController
 
         $crud->unsetEditFields(['epp_secret', 'id', 'state_code', 'state_id', 'api_key', 'country_id', 'region_name']);
 
-        if (false == $this->isSuperuser()) {
+        $activeScopes = [
+            'active-us' => 'Active US Regions',
+            'active-international' => 'Active International Regions',
+            'active' => 'Active Regions', // Keep existing bookmarks working.
+        ];
+        $title = 'All Regions';
+        if ($this->isSuperuser() && isset($activeScopes[$scope])) {
+            $title = $activeScopes[$scope];
+            // Any RBA assignment counts, even without a designated public contact.
+            $crud->where('EXISTS (SELECT 1 FROM rba WHERE rba.region_id = region.id)', null, false);
+            if ($scope !== 'active') {
+                $operator = $scope === 'active-us' ? '=' : '<>';
+                $crud->where("region.country_id $operator (SELECT id FROM country WHERE code = 'US')", null, false);
+            }
+        } elseif (false == $this->isSuperuser()) {
+            $title = 'Regions';
             $authorized_regions = $this->getAuthorizedRegionsOrDie();
             $crud->unsetAdd();
             $crud->unsetDelete();
@@ -61,7 +76,7 @@ class RegionCrud extends BaseController
             $crud->where($where_clause);
         }
         $crud->setRead();
-        $crud->setSubject('Region', 'Regions');
+        $crud->setSubject('Region', $title);
         $crud->columns(['state_id', 'region_name', 'club_name', 'event_timezone_name', 'administrator', 'events', 'api_key']);
 
         // Define a list of timezones
@@ -112,20 +127,20 @@ class RegionCrud extends BaseController
 
         $crud->callbackColumn('api_key', array($this, '_set_api_key_button'));
 
-        // Comma separated list of authorized users to display in datagrid
+        $crud->displayAs('administrator', 'RBA');
         $crud->callbackColumn('administrator', function ($value, $row) {
-            $rbaModel = model('Rba');
-            $region_id = $row->id;
-            $authorized_users = $rbaModel->getAuthorizedUserObjects($region_id);
-            $ar_list = [];
-            foreach ($authorized_users as $u) {
-                extract($u);
-                $ar_list[] = "$first $last";
+            $label = esc($value);
+            if (!$this->isSuperuser() || !$row->su_id) {
+                return $label;
             }
-            return implode(', ', $ar_list);
+
+            $name = trim($row->su_first . ' ' . $row->su_last);
+            $url = esc(site_url('su/' . (int) $row->su_id), 'attr');
+            $title = esc('SU — ' . $name, 'attr');
+            return $label . '&nbsp;<a href="' . $url . '" title="' . $title . '" aria-label="' . $title
+                . '" target="_blank" rel="noopener"><i class="fas fa-user" aria-hidden="true"></i></a>';
         });
 
-        // $crud->displayAs('id', 'RBA');
         $crud->displayAs('event_timezone_name', 'Time Zone');
         $crud->displayAs('state_id', "State");
         $crud->fieldType('website_url', 'url');
@@ -144,7 +159,7 @@ class RegionCrud extends BaseController
 
         $this->viewData = array_merge((array)$output, $this->viewData);
 
-        return $this->load_view(['echo_output']);
+        return $this->load_view([in_array($crud->getState(), ['list', 'success'], true) ? 'region_grid' : 'echo_output']);
     }
 
     public function _timezone_selector($value, $row)

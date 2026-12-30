@@ -107,7 +107,10 @@ class Rba extends Model
                 $regions[$id]['current'] = (int) $row['user_id'];
             }
             if (filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
-                $regions[$id]['choices'][$row['user_id']] = trim($row['first'] . ' ' . $row['last']);
+                $regions[$id]['choices'][$row['user_id']] = [
+                    'name' => trim($row['first'] . ' ' . $row['last']),
+                    'email' => $row['email'],
+                ];
             }
         }
         return $regions;

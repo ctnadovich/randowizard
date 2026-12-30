@@ -61,12 +61,12 @@
                 <p class="w3-text-red">No available primary contact</p>
             <?php endif; ?>
             <div class="w3-section">
-                <select id="primary-<?= (int) $id ?>" name="user_id" required class="w3-select w3-border" style="max-width: 25em">
+                <select id="primary-<?= (int) $id ?>" name="user_id" required class="w3-select w3-border" style="max-width: 40em">
                     <?php if (!isset($region['choices'][$current])): ?>
                         <option value="" selected disabled>Choose an administrator</option>
                     <?php endif; ?>
-                    <?php foreach ($region['choices'] as $userId => $name): ?>
-                        <option value="<?= (int) $userId ?>" <?= $current === (int) $userId ? 'selected' : '' ?>><?= esc($name) ?></option>
+                    <?php foreach ($region['choices'] as $userId => $member): ?>
+                        <option value="<?= (int) $userId ?>" <?= $current === (int) $userId ? 'selected' : '' ?>><?= esc($member['name']) ?> &lt;<?= esc($member['email']) ?>&gt;</option>
                     <?php endforeach; ?>
                 </select>
                 <button type="submit" class="w3-button w3-blue">Save primary contact</button>

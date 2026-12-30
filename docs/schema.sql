@@ -27,20 +27,6 @@ CREATE TABLE `checkin` (
   KEY `rider_event` (`rider_id`,`event_id`) USING BTREE
 ) ENGINE=InnoDB AUTO_INCREMENT=19453 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `contact`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `contact` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `role` int NOT NULL,
-  `user` int NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `role_user` (`role`,`user`),
-  KEY `user` (`user`),
-  CONSTRAINT `fk_contact_role` FOREIGN KEY (`role`) REFERENCES `role` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_contact_user` FOREIGN KEY (`user`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `country`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -102,6 +88,24 @@ CREATE TABLE `event_waiver_context` (
   KEY `ix_event_waiver_context_club` (`club_acp_code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `organizer`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `organizer` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `event` int NOT NULL,
+  `user` int NOT NULL,
+  `contact_enable` tinyint(1) NOT NULL DEFAULT '0',
+  `contact_marker` tinyint GENERATED ALWAYS AS (if(`contact_enable`,1,NULL)) VIRTUAL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `event_user` (`event`,`user`),
+  UNIQUE KEY `one_contact_per_event` (`event`,`contact_marker`),
+  KEY `user` (`user`),
+  CONSTRAINT `fk_organizer_event` FOREIGN KEY (`event`) REFERENCES `event` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_organizer_user` FOREIGN KEY (`user`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_organizer_contact` CHECK ((`contact_enable` in (0,1)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `rba`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -109,10 +113,14 @@ CREATE TABLE `rba` (
   `id` int NOT NULL AUTO_INCREMENT,
   `region_id` int NOT NULL,
   `user_id` int NOT NULL,
+  `contact_enable` tinyint(1) NOT NULL DEFAULT '0',
+  `contact_marker` tinyint GENERATED ALWAYS AS (if(`contact_enable`,1,NULL)) VIRTUAL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `region_user` (`user_id`,`region_id`),
+  UNIQUE KEY `one_contact_per_region` (`region_id`,`contact_marker`),
   KEY `region` (`region_id`),
-  KEY `user` (`user_id`)
+  KEY `user` (`user_id`),
+  CONSTRAINT `chk_rba_contact` CHECK ((`contact_enable` in (0,1)))
 ) ENGINE=InnoDB AUTO_INCREMENT=78 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `region`;
@@ -144,8 +152,11 @@ CREATE TABLE `role` (
   `role` varchar(64) NOT NULL,
   `title` varchar(128) NOT NULL,
   `description` text,
+  `user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `role` (`role`)
+  UNIQUE KEY `role` (`role`),
+  KEY `idx_role_user` (`user_id`),
+  CONSTRAINT `fk_role_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `roster`;
@@ -164,7 +175,7 @@ CREATE TABLE `roster` (
   `last_change` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `event_member` (`event_id`,`rider_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=5024 DEFAULT CHARSET=latin1;
+) ENGINE=MyISAM AUTO_INCREMENT=5030 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `rusa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

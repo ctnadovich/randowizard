@@ -1,8 +1,13 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
+<?php
+
+namespace App\Libraries;
+
+use InvalidArgumentException;
 
 /**
- * Single-use vehicle challenge for CodeIgniter 3 POST forms.
- * See assets/doc/architecture/README-bicycle-captcha.md.
+ * Single-use vehicle challenge for CodeIgniter 4 POST forms.
+ * Call verify() once per submission, independently of field validation.
+ * Render a fresh challenge whenever the form is redisplayed.
  */
 class Bicycle_captcha
 {
@@ -11,7 +16,7 @@ class Bicycle_captcha
     const ID_FIELD = 'bicycle_captcha_id';
     const PICKS_FIELD = 'bicycle_captcha_picks';
 
-    private $ci;
+    private $session;
     private $last_error = '';
     private $options = [
         'count' => 8,
@@ -37,24 +42,12 @@ class Bicycle_captcha
             }
         }
 
-        $this->ci =& get_instance();
-        $this->ci->load->library('session');
-    }
-
-    /** Register a named callable on the scalar ID, since CI validates arrays per element. */
-    public function set_rules()
-    {
-        $this->ci->load->library('form_validation');
-        $this->ci->form_validation->set_rules(
-            self::ID_FIELD, 'Bicycles',
-            [['bicycle_check', [$this, 'verify']]],
-            ['bicycle_check' => $this->escape($this->options['error'])]
-        );
+        $this->session = session();
     }
 
     private function pending()
     {
-        $pending = $this->ci->session->userdata(self::SESSION_KEY);
+        $pending = $this->session->get(self::SESSION_KEY);
         $now = time();
         return array_filter(is_array($pending) ? $pending : [], function ($entry) use ($now) {
             return $entry['expires'] > $now;
@@ -100,16 +93,17 @@ class Bicycle_captcha
             'expires' => time() + $this->options['expiration'],
             'expected' => $expected,
         ];
-        $this->ci->session->set_userdata(self::SESSION_KEY, array_slice($pending, -self::MAX_PENDING, null, true));
+        $this->session->set(self::SESSION_KEY, array_slice($pending, -self::MAX_PENDING, null, true));
         return $html.'</fieldset>';
     }
 
-    /** Verify the current POST once, either directly or via CI Form Validation. */
-    public function verify($value = null)
+    /** Verify the current POST or an explicitly supplied CI4 getPost() array. */
+    public function verify(?array $post = null): bool
     {
         $this->last_error = $this->options['error'];
-        $id = $this->ci->input->post(self::ID_FIELD);
-        if (!is_string($id) || ($value !== null && $value !== $id)) {
+        $post ??= service('request')->getPost();
+        $id = $post[self::ID_FIELD] ?? null;
+        if (!is_string($id)) {
             return false;
         }
 
@@ -121,9 +115,9 @@ class Bicycle_captcha
         // Consume on either outcome. Other tabs retain their own challenges.
         $expected = $pending[$id]['expected'];
         unset($pending[$id]);
-        $this->ci->session->set_userdata(self::SESSION_KEY, $pending);
+        $this->session->set(self::SESSION_KEY, $pending);
 
-        $picks = $this->ci->input->post(self::PICKS_FIELD);
+        $picks = $post[self::PICKS_FIELD] ?? null;
         if (!is_array($picks) || count($picks) !== count($expected)) {
             return false;
         }

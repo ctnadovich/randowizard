@@ -25,10 +25,12 @@ use CodeIgniter\Model;
 
 class Rba extends Model
 {
+    use SelectsContactUser;
+
     protected $table      = 'rba';
     protected $primaryKey = 'id';
     protected $returnType     = 'array';
-    protected $allowedFields = ['region_id', 'user_id'];
+    protected $allowedFields = ['region_id', 'user_id', 'contact_enable'];
 
     public function hasRBA($region_id)
     {
@@ -76,5 +78,11 @@ class Rba extends Model
         return $this->findAll();
     }
 
-
+    public function getContactByRegion(int $regionId): ?array
+    {
+        return $this->selectContactUser('rba.user_id')
+            ->where('rba.region_id', $regionId)
+            ->where('rba.contact_enable', 1)
+            ->first();
+    }
 }

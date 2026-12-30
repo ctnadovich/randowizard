@@ -78,6 +78,94 @@ class Rba extends Model
         return $this->findAll();
     }
 
+    /** An empty region list grants no access. Only superusers pass null. */
+    public function regionalContactChoices(?array $regionIds): array
+    {
+        if ($regionIds === []) {
+            return [];
+        }
+
+        $query = $this->db->table('region')
+            ->select('region.id, region.region_name, region.club_name, rba.user_id, rba.contact_enable, user.first, user.last, user.email')
+            ->join('rba', 'rba.region_id = region.id', 'left')
+            ->join('user', 'user.id = rba.user_id', 'left')
+            ->orderBy('region.region_name, region.id, user.last, user.first, user.id');
+        if ($regionIds !== null) {
+            $query->whereIn('region.id', $regionIds);
+        }
+
+        $regions = [];
+        foreach ($query->get()->getResultArray() as $row) {
+            $id = $row['id'];
+            $regions[$id] ??= [
+                'name' => $row['region_name'],
+                'club' => $row['club_name'],
+                'current' => 0,
+                'choices' => [],
+            ];
+            if ($row['contact_enable']) {
+                $regions[$id]['current'] = (int) $row['user_id'];
+            }
+            if (filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+                $regions[$id]['choices'][$row['user_id']] = trim($row['first'] . ' ' . $row['last']);
+            }
+        }
+        return $regions;
+    }
+
+    public function setRegionalContact(int $regionId, int $userId, int $previous, int $actor, bool $superuser): bool
+    {
+        if (!$this->db->transBegin()) {
+            throw new \RuntimeException('Could not start contact update.');
+        }
+        try {
+            // Recheck membership under lock, including the submitting administrator.
+            $rows = $this->db->query(
+                'SELECT r.user_id, r.contact_enable, u.email FROM rba r
+                 JOIN region g ON g.id = r.region_id
+                 LEFT JOIN user u ON u.id = r.user_id
+                 WHERE r.region_id = ? FOR UPDATE', [$regionId]
+            )->getResultArray();
+            $current = 0;
+            $eligible = false;
+            $authorized = $superuser;
+            foreach ($rows as $row) {
+                $member = (int) $row['user_id'];
+                if ($member === $actor && $row['email'] !== null) {
+                    $authorized = true;
+                }
+                if ($row['contact_enable']) {
+                    $current = $member;
+                }
+                if ($member === $userId && filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+                    $eligible = true;
+                }
+            }
+            if (!$authorized || !$eligible || $current !== $previous) {
+                $this->db->transRollback();
+                return false;
+            }
+
+            // Clear first to respect the unique contact index. Never change membership.
+            if ($current !== $userId) {
+                $this->db->table('rba')->where(['region_id' => $regionId, 'contact_enable' => 1])
+                    ->update(['contact_enable' => 0]);
+                $this->db->table('rba')->where(['region_id' => $regionId, 'user_id' => $userId])
+                    ->update(['contact_enable' => 1]);
+                if (!$this->db->transStatus() || $this->db->affectedRows() !== 1) {
+                    throw new \RuntimeException('Could not set the regional contact.');
+                }
+            }
+            if (!$this->db->transCommit()) {
+                throw new \RuntimeException('Could not commit contact update.');
+            }
+            return true;
+        } catch (\Throwable $error) {
+            $this->db->transRollback();
+            throw $error;
+        }
+    }
+
     public function getContactByRegion(int $regionId): ?array
     {
         return $this->selectContactUser('rba.user_id')

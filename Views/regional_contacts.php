@@ -1,0 +1,80 @@
+<?php
+
+//    Randonneuring.org Website Software
+//    Copyright (C) 2026 Chris Nadovich
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    https://randonneuring.org/LICENSE.txt
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+?>
+<?php if ($contactRegions || $contactNotice): ?>
+<section id="regional-contacts" class="w3-container w3-margin-bottom">
+    <h2>Primary regional contact</h2>
+    <p>The selected administrator receives regional inquiries and messages about events without a designated organizer contact. Changing the contact leaves administrator access unchanged.</p>
+    <?php if ($contactNotice): ?>
+        <p role="status" class="w3-panel w3-padding <?= $contactNotice['saved'] ? 'w3-pale-green' : 'w3-pale-red' ?>">
+            <?= esc($contactNotice['message']) ?> (ACP <?= (int) $contactNotice['region'] ?>)
+        </p>
+    <?php endif; ?>
+    <?php
+    $available = array_filter($contactRegions, static fn($region) => !empty($region['choices']));
+    $unavailable = array_diff_key($contactRegions, $available);
+    ?>
+    <?php if ($unavailable): ?>
+        <details class="w3-panel w3-pale-yellow w3-padding">
+            <summary><?= count($unavailable) ?> with no eligible administrator</summary>
+            <p>Assign an administrator with a valid email address before choosing a contact.</p>
+            <ul>
+                <?php foreach ($unavailable as $id => $region): ?>
+                    <li><?= esc($region['name']) ?> (ACP <?= (int) $id ?>)</li>
+                <?php endforeach; ?>
+            </ul>
+        </details>
+    <?php endif; ?>
+    <?php if (count($available) > 3): ?>
+        <details <?= $contactNotice ? 'open' : '' ?>>
+        <summary class="w3-padding w3-light-grey">Choose contacts by region (<?= count($available) ?>)</summary>
+    <?php endif; ?>
+    <?php foreach ($available as $id => $region): ?>
+        <?php $current = $region['current']; ?>
+        <form action="<?= esc(site_url('profile/contact'), 'attr') ?>" method="post" class="w3-panel w3-border w3-padding">
+            <?= csrf_field() ?>
+            <input type="hidden" name="region_id" value="<?= (int) $id ?>">
+            <input type="hidden" name="previous" value="<?= (int) $current ?>">
+            <label for="primary-<?= (int) $id ?>">
+                <strong><?= esc($region['name']) ?> (ACP <?= (int) $id ?>)</strong>
+                <?= esc($region['club']) ?>
+            </label>
+            <?php if (!isset($region['choices'][$current])): ?>
+                <p class="w3-text-red">No available primary contact</p>
+            <?php endif; ?>
+            <div class="w3-section">
+                <select id="primary-<?= (int) $id ?>" name="user_id" required class="w3-select w3-border" style="max-width: 25em">
+                    <?php if (!isset($region['choices'][$current])): ?>
+                        <option value="" selected disabled>Choose an administrator</option>
+                    <?php endif; ?>
+                    <?php foreach ($region['choices'] as $userId => $name): ?>
+                        <option value="<?= (int) $userId ?>" <?= $current === (int) $userId ? 'selected' : '' ?>><?= esc($name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="w3-button w3-blue">Save primary contact</button>
+            </div>
+        </form>
+    <?php endforeach; ?>
+    <?php if (count($available) > 3): ?>
+        </details>
+    <?php endif; ?>
+</section>
+<?php endif; ?>

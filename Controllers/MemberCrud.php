@@ -186,7 +186,45 @@ class MemberCrud extends BaseController
 
         $output = $crud->render();
         $this->viewData = array_merge((array)$output, $this->viewData);
+        if ($crud->getState() === 'list') {
+            $ids = $this->isSuperuser() ? null : array_column($authorized_regions, 'club_acp_code');
+            $this->viewData['contactRegions'] = $rbaModel->regionalContactChoices($ids);
+            $this->viewData['contactNotice'] = $this->session->getFlashdata('contactNotice');
+            $this->response->setHeader('Cache-Control', 'no-store');
+            return $this->load_view(['regional_contacts', 'echo_output']);
+        }
         return $this->load_view(['echo_output']);
+    }
+
+    public function saveRegionalContact()
+    {
+        $this->login_check();
+        $post = $this->request->getPost();
+        $ids = [];
+        foreach (['region_id', 'user_id', 'previous'] as $key) {
+            $value = $post[$key] ?? null;
+            if (!is_string($value) || filter_var($value, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => $key === 'previous' ? 0 : 1, 'max_range' => 2147483647],
+            ]) === false) {
+                return $this->response->setStatusCode(400)->setBody('Invalid contact selection.');
+            }
+            $ids[$key] = (int) $value;
+        }
+
+        try {
+            $saved = model('Rba')->setRegionalContact(
+                $ids['region_id'], $ids['user_id'], $ids['previous'],
+                (int) $this->getMemberID(), $this->isSuperuser()
+            );
+            $message = $saved ? 'Primary contact saved.' : 'Selection unavailable or changed. Review the current contact and try again.';
+        } catch (\Throwable $error) {
+            log_message('error', 'Regional contact update failed for region ' . $ids['region_id'] . ' (' . get_class($error) . ')');
+            $saved = false;
+            $message = 'Could not save the primary contact. Please try again.';
+        }
+
+        return redirect()->to(site_url('profile') . '#regional-contacts', 303)->withCookies()
+            ->with('contactNotice', ['saved' => $saved, 'message' => $message, 'region' => $ids['region_id']]);
     }
 
     public function clear_password_field($fieldValue, $primaryKeyValue, $rowData)

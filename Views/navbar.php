@@ -32,7 +32,8 @@
                 <?php else : ?>
                     <a href="/region" class="w3-bar-item w3-button">My Region</a>
                 <?php endif; ?>
-                <a href="/profile" class="w3-bar-item w3-button">My Profile</a>
+                <a href="/profile/edit/<?= (int) $session['user_id'] ?>" class="w3-bar-item w3-button">My Profile</a>
+                <a href="/profile" class="w3-bar-item w3-button">Regional Users</a>
                 <?php if (trim($generalContactTitle ?? '') !== '') : ?>
                     <a href="/contact" class="w3-bar-item w3-button"><?= esc($generalContactTitle) ?></a>
                 <?php endif; ?>
@@ -62,7 +63,7 @@
         ?>
 
             <span style="font-style: italic;" class="w3-bar-item w3-hide-small w3-medium "><?= $session['first_last'] ?></span>
-            <a href="/profile" title="Profile" class="w3-bar-item w3-button"><i class="fa fa-user"></i></a>
+            <a href="/profile" title="Regional Users" class="w3-bar-item w3-button"><i class="fa fa-user"></i></a>
             <?php if ($session['is_superuser']) : ?>
                 <div class="w3-dropdown-hover region-menu">
                     <button type="button" title="Region" aria-label="Region" class="w3-bar-item w3-button w3-white"><i class="fas fa-map"></i>&nbsp;»</button>

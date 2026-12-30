@@ -202,7 +202,11 @@ class EventInfo extends EventProcessor
 
                 $view_list = [];
                 $view_list[] = 'event_head';
-                $view_list[] = 'tab_bar';
+                $view_list[] = ['tab_bar', [
+                    'destination' => 'event',
+                    'code' => $this->eventModel->getEventCode($event),
+                    'onContact' => false,
+                ]];
     
                 $view_list[] = ['event_info_tab', [
                     'tab_id' => 'General-Info',

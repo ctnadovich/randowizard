@@ -231,7 +231,10 @@ class EventLister extends EventProcessor
 		$this->viewData['past_events_table'] = $this->make_event_table($club, $all_events, 'past');
 		$this->viewData['underway_events_table'] = $this->make_event_table($club, $all_events, 'underway');
 
-		return $this->load_view('regional_events', $club_acp_code);
+		return $this->load_view([
+			['tab_bar', ['destination' => 'region', 'code' => $club_acp_code, 'onContact' => false]],
+			'regional_events',
+		], $club_acp_code);
 	}
 
 	public function eventful_regions()

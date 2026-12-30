@@ -54,8 +54,14 @@ class Contact extends BaseController
         $this->viewData['recipient'] = $recipient->viewData();
         $regionId = $this->viewData['recipient']['region_id'];
         $this->viewData['title'] = esc('Contact ' . $this->viewData['recipient']['title']);
+        $views = [];
+        if ($regionId !== null) {
+            // Keep event navigation even when delivery falls back to the region.
+            $views[] = ['tab_bar', ['destination' => $destination, 'code' => $code, 'onContact' => true]];
+        }
         if ($method === 'GET' && $this->session->getFlashdata('contact_sent') === $scope) {
-            return $this->load_view(['contact_success'], $regionId);
+            $views[] = 'contact_success';
+            return $this->load_view($views, $regionId);
         }
 
         $captcha = new Bicycle_captcha(['scope' => $scope]);
@@ -105,7 +111,8 @@ class Contact extends BaseController
 
         $this->viewData['fields'] = $fields;
         $this->viewData['captcha'] = $captcha->render();
-        return $this->load_view(['contact_form'], $regionId);
+        $views[] = 'contact_form';
+        return $this->load_view($views, $regionId);
     }
 
     private function sendMessage(ContactRecipient $recipient, array $fields): bool

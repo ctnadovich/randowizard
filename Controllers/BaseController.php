@@ -94,7 +94,7 @@ abstract class BaseController extends Controller
 
         if ($club_acp_code == null) {
             $views =  view('head', $this->viewData);
-            $views .= view('navbar', $this->viewData);
+            $views .= $this->renderNavbar();
             $region = null;
         } else {
             $region = $this->regionModel->getClub($club_acp_code);
@@ -110,7 +110,7 @@ abstract class BaseController extends Controller
                 $views .= view('echo_output', $this->viewData);
             } else {
                 $this->viewData = array_merge($this->viewData, $region);
-                if($this->isAdmin($club_acp_code)) $views .= view('navbar', $this->viewData);
+                if($this->isAdmin($club_acp_code)) $views .= $this->renderNavbar();
                 $views .= view('default_region_header', $this->viewData);
             }
         }
@@ -144,6 +144,15 @@ abstract class BaseController extends Controller
 
         $views .= view('foot');
         return $views;
+    }
+
+    private function renderNavbar(): string
+    {
+        $data = $this->viewData;
+        if (!empty($data['session']['logged_in'])) {
+            $data['generalContactTitle'] = model('Role')->findByRole('general')['title'] ?? '';
+        }
+        return view('navbar', $data);
     }
 
     protected function die_info($severity, $text)

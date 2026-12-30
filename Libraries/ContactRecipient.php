@@ -45,8 +45,8 @@ final class ContactRecipient
             }
             return new self(
                 model('Rba')->getContactByRegion((int) $region['id']),
-                'Regional Contact',
                 $region['region_name'],
+                '',
                 (int) $region['id']
             );
         }
@@ -75,14 +75,12 @@ final class ContactRecipient
         // The public code includes the region. Only a valid event can fall back.
         $event = $events->eventByCode($code);
         $user = model('Organizer')->getContactByEvent((int) $event['event_id']);
-        $title = 'Event Organizer';
         if ($user === null) {
             $user = model('Rba')->getContactByRegion((int) $event['region_id']);
-            $title = 'Regional Contact';
         }
 
-        $context = $events->nameDist($event) . ' (' . $events->getEventCode($event) . ')'
-            . ' — ' . $event['region_name'];
+        $title = $events->nameDist($event);
+        $context = $events->getEventCode($event) . ' — ' . $event['region_name'];
         return new self($user, $title, $context, (int) $event['region_id']);
     }
 

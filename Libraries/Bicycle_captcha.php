@@ -41,7 +41,7 @@ class Bicycle_captcha
         'probability' => 50,
         'expiration' => 1800,
         'label' => 'Select all bicycles',
-        'error' => 'Please select all the bicycles and only the bicycles.',
+        'error' => 'Verification failed. Try again with the new pictures below.',
         'scope' => 'default',
     ];
 
@@ -87,7 +87,8 @@ class Bicycle_captcha
         $bike = random_int(0, $count - 1);
         $other = ($bike + random_int(1, $count - 1)) % $count;
         $expected = [];
-        $html = '<fieldset class="capbike"><legend>'.$this->escape($this->options['label']).'</legend>';
+        $class = $this->last_error === '' ? 'capbike' : 'capbike capbike-error';
+        $html = '<fieldset class="'.$class.'"><legend>'.$this->escape($this->options['label']).'</legend>';
         if ($this->last_error !== '') {
             $html .= '<div class="verror" role="alert">'.$this->escape($this->last_error).'</div>';
         }

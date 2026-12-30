@@ -7,6 +7,9 @@
                 <a href="/events" class="w3-bar-item w3-button">My Events</a>
                 <a href="/region" class="w3-bar-item w3-button">My Region</a>
                 <a href="/profile" class="w3-bar-item w3-button">My Profile</a>
+                <?php if (trim($generalContactTitle ?? '') !== '') : ?>
+                    <a href="/contact" class="w3-bar-item w3-button"><?= esc($generalContactTitle) ?></a>
+                <?php endif; ?>
                 <?php if ($session['is_superuser']) : ?>
                     <a href="https://randonneuring.org/phpmyadmin/index.php" class="w3-bar-item w3-button">phpMyAdmin</a>
                 <?php endif; ?>

@@ -20,11 +20,11 @@
 
 ?>
 <section class="contact-success w3-container w3-panel w3-pale-green w3-padding-16" aria-labelledby="contact-heading">
-    <h2 id="contact-heading">Message sent</h2>
-    <p>Thank you. Your message was sent to <strong><?= esc($recipient['name']) ?></strong>
-        (<?= esc($recipient['title']) ?>).</p>
-    <?php if ($recipient['context'] !== ''): ?>
-        <p>Regarding <?= esc($recipient['context']) ?></p>
-    <?php endif; ?>
-    <p><a href="<?= esc(current_url(), 'attr') ?>">Send another message</a></p>
+    <h2 id="contact-heading">Contact <?= esc($recipient['title']) ?></h2>
+    <p><strong><?= esc($recipient['name']) ?></strong>
+        <?php if ($recipient['context'] !== ''): ?>
+            <br><?= esc($recipient['context']) ?>
+        <?php endif; ?>
+    </p>
+    <p role="status">Message sent</p>
 </section>

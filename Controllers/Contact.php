@@ -53,7 +53,7 @@ class Contact extends BaseController
         $scope = 'contact_' . hash('sha256', serialize([$destination, $code, $recipient->email()]));
         $this->viewData['recipient'] = $recipient->viewData();
         $regionId = $this->viewData['recipient']['region_id'];
-        $this->viewData['title'] = 'Contact';
+        $this->viewData['title'] = esc('Contact ' . $this->viewData['recipient']['title']);
         if ($method === 'GET' && $this->session->getFlashdata('contact_sent') === $scope) {
             return $this->load_view(['contact_success'], $regionId);
         }

@@ -32,11 +32,20 @@
         padding: .55em; font-size: 1.25rem; cursor: pointer;
     }
     :where(.contact-page) .capbike input { width: 1em; height: 1em; }
-    :where(.contact-page) .verror { font-weight: bold; }
+    :where(.contact-page) .capbike-error {
+        background-color: #fff0f0;
+        border: 2px solid #b71c1c;
+        color: #222;
+    }
+    :where(.contact-page) .capbike-error .verror {
+        color: #a31515;
+        font-weight: bold;
+        margin-bottom: .5em;
+    }
 </style>
 <section class="contact-page w3-container w3-card w3-padding-16" aria-labelledby="contact-heading">
-    <h2 id="contact-heading">Contact <?= esc($recipient['name']) ?></h2>
-    <p><strong><?= esc($recipient['title']) ?></strong>
+    <h2 id="contact-heading">Contact <?= esc($recipient['title']) ?></h2>
+    <p><strong><?= esc($recipient['name']) ?></strong>
         <?php if ($recipient['context'] !== ''): ?>
             <br><?= esc($recipient['context']) ?>
         <?php endif; ?>
@@ -75,7 +84,6 @@
             </p>
         <?php endforeach; ?>
         <?= $captcha ?>
-        <p>All fields are required. The recipient can reply to the email address you provide.</p>
         <button class="w3-button w3-deep-purple w3-hover-green" type="submit">Send message</button>
     </form>
 </section>

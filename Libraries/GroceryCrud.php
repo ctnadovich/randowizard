@@ -3491,11 +3491,11 @@ class GroceryCrud extends grocery_CRUD_States
      *
      * @param string $field
      * @param string $label
-     * @param string $rules
+     * @param string|array $rules CodeIgniter rules, including validation closures.
      * @param array $errors
      * @return $this
      */
-    function setRule(string $field, string $label, string $rules, array $errors = []) {
+    function setRule(string $field, string $label, string|array $rules, array $errors = []) {
         $this->validation_rules[$field] = [
             'field' => $field,
             'label' => $label,

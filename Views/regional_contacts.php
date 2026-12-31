@@ -78,3 +78,6 @@
     <?php endif; ?>
 </section>
 <?php endif; ?>
+<?php if ($missingPhones): ?>
+    <p class="w3-container w3-text-red" role="alert">Some users are missing emergency contact phone numbers.</p>
+<?php endif; ?>

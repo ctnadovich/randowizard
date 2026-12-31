@@ -172,6 +172,7 @@ class Rba extends Model
     public function getContactByRegion(int $regionId): ?array
     {
         return $this->selectContactUser('rba.user_id')
+            ->select('user.phone')
             ->where('rba.region_id', $regionId)
             ->where('rba.contact_enable', 1)
             ->first();

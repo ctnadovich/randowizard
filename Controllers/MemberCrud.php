@@ -130,15 +130,25 @@ class MemberCrud extends BaseController
 
 
         $crud->addFields(['first', 'last', 'email', 'phone', 'password_hash', 'region']);
-        $crud->editFields(['first', 'last', 'phone', 'password_hash']);
+        $crud->editFields(['first', 'last', 'email', 'phone', 'password_hash']);
         $crud->displayAs('phone', 'Phone');
         $crud->fieldType('password_hash', 'password');
         $crud->displayAs('password_hash', 'Password');
 
-        $crud->setRule('email', 'Email Address', 'trim|required|valid_email|is_unique[user.email]');
+        // The login address is fixed on Edit. Validate it against the account being edited.
+        $crud->callbackEditField('email', static fn($email) =>
+            '<input id="field-email" class="form-control" type="email" name="email" readonly value="'
+            . esc((string) $email, 'attr') . '">');
+        if (in_array($crud->getState(), ['update', 'update_validation'], true)) {
+            $id = (int) ($crud->getStateInfo()->primary_key ?? 0);
+            $crud->setRule('email', 'Email Address', "required|valid_email|is_not_unique[user.email,id,$id]",
+                ['is_not_unique' => 'The login email address must match the existing account.']);
+        } else {
+            $crud->setRule('email', 'Email Address', 'required|valid_email|is_unique[user.email]');
+        }
         $crud->setRule('first', 'First Name', 'trim|required|alpha_space');
         $crud->setRule('last', 'Last Name', 'trim|required|alpha_space');
-        $crud->requiredFields(['phone']);
+        $crud->requiredFields(['email', 'phone']);
         $crud->setRule('phone', 'Phone', 'required|max_length[64]');
         $crud->setRule('password_hash', 'Password', 'trim|required|min_length[8]');
 
@@ -189,7 +199,9 @@ class MemberCrud extends BaseController
 
         $output = $crud->render();
         $this->viewData = array_merge((array)$output, $this->viewData);
-        if ($crud->getState() === 'list') {
+        if (in_array($crud->getState(), ['list', 'success'], true)) {
+            $visibleUsers = $this->isSuperuser() ? null : ($authorized_users ?: [$user_id]);
+            $this->viewData['missingPhones'] = $this->userModel->hasMissingPhones($visibleUsers);
             $ids = $this->isSuperuser() ? null : array_column($authorized_regions, 'club_acp_code');
             $this->viewData['contactRegions'] = $rbaModel->regionalContactChoices($ids);
             $this->viewData['contactNotice'] = $this->session->getFlashdata('contactNotice');
@@ -254,6 +266,7 @@ class MemberCrud extends BaseController
 
     public function prepareProfileUpdate($stateParameters)
     {
+        unset($stateParameters->data['email']);
         $stateParameters->data['phone'] = trim($stateParameters->data['phone']);
 
         $password = $stateParameters->data['password_hash'];

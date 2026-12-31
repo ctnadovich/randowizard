@@ -38,6 +38,17 @@ class Event extends Model
     //     return $this->findAll();
     // }
 
+    /** Only an unassigned event inherits its regional contact. */
+    public function getOrganizer(array $event): ?array
+    {
+        if ($event['organizer_id'] === null) {
+            return model('Rba')->getContactByRegion((int) $event['region_id']);
+        }
+
+        return model('User')->select('id, first, last, email, phone')
+            ->find((int) $event['organizer_id']);
+    }
+
     public function nameDist($event)
     {
         return $event['name'] . ' ' . $event['distance'] . "K";

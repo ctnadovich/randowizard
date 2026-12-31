@@ -62,6 +62,7 @@
                     <?= input_field('first', 'First Name', $errors) ?>
                     <?= input_field('last', 'Last Name', $errors) ?>
                     <?= input_field('email', 'Email Address', $errors) ?>
+                    <?= input_field('phone', 'Phone', $errors, 'tel') ?>
                     <?= input_field('password', 'Set Access Password', $errors, 'password') ?>
 
                     <div class='w3-container w3-center'>

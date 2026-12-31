@@ -104,6 +104,7 @@ class Home extends BaseController
                 'last'  => 'trim|required|alpha_space',
                 'password'  => 'trim|required|min_length[8]',
                 'email'  => 'trim|required|valid_email|is_unique[user.email]',
+                'phone'  => 'required|max_length[64]',
                 'v' => [fn ($value) => $this->bicycle_check($value)]
             ];
 
@@ -144,7 +145,8 @@ class Home extends BaseController
             password_hash($password, PASSWORD_DEFAULT);
 
         //$userModel = model('User');
-        $userData = compact(['first', 'last', 'email', 'password_hash']);
+        $phone = trim($phone);
+        $userData = compact(['first', 'last', 'email', 'phone', 'password_hash']);
         $this->userModel->insert($userData);
 
         $u = $this->userModel->where('email', $email)->first();

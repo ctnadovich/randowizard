@@ -715,7 +715,7 @@ class Brevetcard extends Myfpdf
         }
 
         if (isset($route_event['organizer_name'], $route_event['organizer_phone'])) {
-            $emergency_contact = $route_event['organizer_name'] . ' ' . $route_event['organizer_phone'];
+            $organizer_line = $route_event['organizer_name'] . ' ' . $route_event['organizer_phone'];
         } else {
             trigger_error("Emergency contact not set (organizer_name and organizer_phone), can't render brevet card.", E_USER_ERROR);
         }
@@ -769,7 +769,7 @@ class Brevetcard extends Myfpdf
             ['width' => 90, 'style' => 'border', 'align' => 'C', 'height' => 2],
             ['style' => 'border,rect', 'width' => 90, 'tmargin' => 0.5, 'height' => 2.5, 'align' => 'C', 'fill' => '255,255,224'],
             ['text' => "If abandoning ride or to report a problem call", 'row' => 16.5, 'align' => 'C', 'fontsize' => 0.75],
-            ['text' => $emergency_contact, 'align' => 'C', 'font' => 'bold', 'row' => 17.25, 'fontsize' => 0.85],
+            ['text' => $organizer_line, 'align' => 'C', 'font' => 'bold', 'row' => 17.25, 'fontsize' => 0.85],
             ['text' => "For Medical/Safety Emergencies Call 911 First!", 'row' => 18.0, 'align' => 'C', 'font' => 'underline', 'fontsize' => 0.75],
             ['text' => "$cert:", 'tmargin' => 0.25, 'font' => 'plain,resize']
         ];

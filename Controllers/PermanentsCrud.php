@@ -24,7 +24,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
-use App\Libraries\GroceryCrud;
+use App\Libraries\EventGroceryCrud;
 use stdClass;
 use CodeIgniter\Files\File;
 
@@ -78,8 +78,7 @@ class PermanentsCrud extends BaseController
             $region_dot_where_clause = '(' . implode(' OR ', $where_list) . ')';
         }
 
-        $crud = new GroceryCrud();
-        $crud->setTable('event');
+        $crud = new EventGroceryCrud();
 
         $crud->setRelation(
             'region_id',
@@ -118,8 +117,6 @@ class PermanentsCrud extends BaseController
         }
 
         $crud->setAdd();
-        $crud->unsetAddFields(['status', 'cue_version', 'created', 'last_changed']);
-        $crud->unsetCloneFields(['status', 'cue_version', 'created', 'last_changed']);
 
         $crud->setRule('region', 'Region', 'required');
         $crud->setRule('country', 'Country', 'required');
@@ -134,8 +131,6 @@ class PermanentsCrud extends BaseController
         $crud->setRule('start_datetime', 'Start Date and Time', 'required');
         $crud->setRule('start_city', 'Start City', 'required|alpha_space');
         $crud->setRule('start_state_id', 'Start State', 'required');
-        $crud->setRule('emergency_contact', 'Emergency Contact', 'required');
-        $crud->setRule('emergency_phone', 'Emergency Phone', 'required');
 
         $crud->setRead();
         $crud->setClone();
@@ -158,7 +153,6 @@ class PermanentsCrud extends BaseController
 
 
         $crud->columns(['event_code', 'region_id', 'name', 'distance', 'start_datetime', 'status', 'event_info', 'riders', 'route', 'cue_version', 'generate']);
-        $crud->unsetEditFields(['created', 'last_changed']);
         $crud->displayAs('start_datetime', 'Start Date/Time');
         $crud->displayAs('start_state_id', 'State');
         $crud->displayAs('start_country_id', 'Country');

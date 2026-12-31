@@ -295,13 +295,14 @@ class EventProcessor extends BaseController
 
 		$roster = $this->rosterModel->registered_riders($local_event_id, $is_rusa);
 
-		if (empty($event['emergency_contact']) || empty($event['emergency_phone'])) {
-			$other_warnings[] = 'Missing emergency contact or emergency phone number.';
-			$organizer_name = "UNKNOWN";
-			$organizer_phone = "UNKNOWN";
-		} else {
-			$organizer_name = $event['emergency_contact'];
-			$organizer_phone = $event['emergency_phone'];
+		$organizer = $this->eventModel->getOrganizer($event);
+		$organizer_name = trim(($organizer['first'] ?? '') . ' ' . ($organizer['last'] ?? ''));
+		$organizer_phone = trim($organizer['phone'] ?? '');
+		$missing_organizer_details = $organizer_name === '' || $organizer_phone === '';
+		if ($missing_organizer_details) {
+			$other_warnings[] = 'Missing organizer or regional contact name or phone number.';
+			$organizer_name = $organizer_name ?: 'UNKNOWN';
+			$organizer_phone = $organizer_phone ?: 'UNKNOWN';
 		}
 
 		// $event_tagname_components = [$sanction, $distance . "K", $club_acp_code, $event_date_str_ymd];
@@ -475,6 +476,7 @@ class EventProcessor extends BaseController
 			'now',
 			'organizer_name',
 			'organizer_phone',
+			'missing_organizer_details',
 			'other_warnings',
 			'pavement_type',
 			'publish_is_stale',

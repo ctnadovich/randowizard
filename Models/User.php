@@ -30,4 +30,18 @@ class User extends Model
     protected $returnType     = 'array';
     protected $allowedFields = ['first','last','email','phone','password_hash'];
 
+    /** Check the whole visible user list, independent of grid filters and pagination. */
+    public function hasMissingPhones(?array $userIds): bool
+    {
+        if ($userIds === []) {
+            return false;
+        }
+        $users = $this->db->table('user');
+        if ($userIds !== null) {
+            $users->whereIn('id', $userIds);
+        }
+        return $users->select('id')->where("COALESCE(phone, '') REGEXP '^[[:space:]]*$'", null, false)
+            ->get(1)->getRow() !== null;
+    }
+
 }

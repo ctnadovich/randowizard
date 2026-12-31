@@ -74,10 +74,7 @@ final class ContactRecipient
         $events = model('Event');
         // The public code includes the region. Only a valid event can fall back.
         $event = $events->eventByCode($code);
-        $user = model('Organizer')->getContactByEvent((int) $event['event_id']);
-        if ($user === null) {
-            $user = model('Rba')->getContactByRegion((int) $event['region_id']);
-        }
+        $user = $events->getOrganizer($event);
 
         $title = $events->nameDist($event);
         $context = $events->getEventCode($event) . ' — ' . $event['region_name'];

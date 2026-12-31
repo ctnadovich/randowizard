@@ -146,6 +146,9 @@ class PublishPaperwork extends EventProcessor
 			$this->die_not_admin($event['region_id']);
 
 			$edata = $this->get_event_data($event);
+			if ($edata['missing_organizer_details']) {
+				throw new \RuntimeException('Cannot publish cuesheets without an emergency contact name and phone number.');
+			}
 
 			$this->viewData = array_merge($this->viewData, $edata);
 

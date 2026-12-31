@@ -66,7 +66,7 @@
         You can <A HREF='https://github.com/ctnadovich/randowizard/issues'>open
             an issue or suggestion on github</a></p>
 
-    <p>Still have questions? <a href="<?= site_url('contact/webmaster') ?>">Contact the Webmaster</a></p>
+    <p><a href="<?= site_url('contact') ?>">Contact the Randonneuring.org maintainers</a></p>
 
     <h2>Organizer Profile Manager <i class='fa fa-user'></i></h2>
 
@@ -195,7 +195,7 @@ generated web pages and JSON objects that can be incorporated, shared, or linked
 
 
 
-            <p>For more information, read the <A HREF=https://randonneuring.org/about/cue_wizard>documentation of CueWizard</a>. </p>
+            <p>For more information, read the <A HREF=https://randonneuring.org/about/cue_wizard>documentation of CueWizard</a>, or <a href="<?= site_url('contact/wizard') ?>">contact the CueWizard Wizard</a>.</p>
 
                             <h2>Roster Manager <i class="fa fa-users"></i></h2>
 

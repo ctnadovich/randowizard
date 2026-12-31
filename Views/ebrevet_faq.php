@@ -186,9 +186,18 @@ can give information about the app is thinking.</p>
 <p>Yes cell phones do sometimes fail, and software does sometimes have bugs. Prudent riders using eBrevet also write onto their paper brevet card their time of arrival and "control check in codes"  from the app at each intermediate control  as a paper backup.  Writing down your time and these codes isn't required -- it's simply prudent. If you think your phone is about to fail, battery die, or the app is acting wonky, record all check-in codes and be ready switch to old-school brevet card control check-in processes (get merchant initials, receipts, etc...) for the remainder of the event. The RBA will likely not accept 'my phone died' and a blank card as evidence you completed the event. </p>
 
 <h3>What if I find a bug or want to suggest an improvement?</h3>
-<p>You can <A HREF='https://github.com/ctnadovich/ebrevet/issues'>open 
-    an issue or suggestion on github</a>.  Even better, you can fix the bug or implement the improvement yourself. eBrevet is 
-open source software. Nothing prevents you from learning the system and making whatever changes you want. </p>
+<p>You can always <A HREF='https://randonneuring.org/contact/ebrevet'>contact the eBrevet maintainers</a> and 
+talk to them about your issue. Or, if you are sure its a bug or an legit feature request, and you know how to 
+accurately describe your idea, 
+    you can <A HREF='https://github.com/ctnadovich/ebrevet/issues'>open 
+    an issue or suggestion on github</a>.  But before you hit post on github, 
+    particularly in the case of feature requests, you should 
+    look through the closed issues on GitHub. Maybe it has already been 
+    considered. You should read the discussion there in case your idea isn't new. Even better, you can fix the bug or implement the improvement yourself. eBrevet is 
+open source software. 
+Nothing prevents you from learning the system and making whatever changes you want. If you think you have a 
+great feature implemented,  <A HREF='https://randonneuring.org/contact/ebrevet'>contact the eBrevet maintainers</a> 
+and discuss merging your contribution.</p>
 
 <h2>Conclusion</h2>
 

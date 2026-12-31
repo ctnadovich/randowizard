@@ -440,7 +440,7 @@
 
   <h3>For More Information</h3>
 
-  <p>If you have questions, just ask the Randonneuring.org <A HREF=https://randonneuring.org/info/contact/wizard>wizard</a>.</p>
+  <p>If you have questions, just ask the Randonneuring.org <a href="<?= site_url('contact/wizard') ?>">wizard</a>.</p>
 
 
 

@@ -21,8 +21,15 @@
 ?>
 <?php if ($contactRegions || $contactNotice): ?>
 <section id="regional-contacts" class="w3-container w3-margin-bottom">
-    <h2>Primary regional contact</h2>
-    <p>The selected administrator receives regional inquiries and messages about events without a designated organizer contact. Changing the contact leaves administrator access unchanged.</p>
+    <h2>Regional Users</h2>
+    <p>Add or edit possible organizers/RBA users for this region. Adding 
+        someone gives them full access to the region on this site. Deleting them revokes access. 
+        A valid email address and phone number must be specified for all users.</p>
+        <h3>Primary Contact</h3><p>
+        One user must be specified as </b>primary contact</b>. Usually this is the 
+        actual RBA of the region. This primary user will receive messages entered
+        into the regional contact form, and will be the fallback contact for any event 
+        without a specified organizer.</p>
     <?php if ($contactNotice): ?>
         <p role="status" class="w3-panel w3-padding <?= $contactNotice['saved'] ? 'w3-pale-green' : 'w3-pale-red' ?>">
             <?= esc($contactNotice['message']) ?> (ACP <?= (int) $contactNotice['region'] ?>)
@@ -102,3 +109,5 @@
 <?php if ($missingPhones): ?>
     <p class="w3-container w3-text-red" role="alert">Some users are missing contact phone numbers.</p>
 <?php endif; ?>
+    <h3>All Organizer/RBA Users</h3>
+

@@ -45,6 +45,7 @@ DROP TABLE IF EXISTS `event`;
 CREATE TABLE `event` (
   `id` int NOT NULL AUTO_INCREMENT,
   `region_id` int NOT NULL,
+  `organizer_id` int DEFAULT NULL,
   `sanction` enum('ACP','RUSA','RM') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `type` enum('brevet','populaire') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'brevet',
@@ -64,7 +65,9 @@ CREATE TABLE `event` (
   `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_changed` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
-  KEY `region` (`region_id`)
+  KEY `region` (`region_id`),
+  KEY `idx_event_organizer` (`organizer_id`),
+  CONSTRAINT `fk_event_organizer_user` FOREIGN KEY (`organizer_id`) REFERENCES `user` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=594 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `event_waiver_context`;
@@ -87,24 +90,6 @@ CREATE TABLE `event_waiver_context` (
   UNIQUE KEY `uq_event_waiver_context_event_code` (`event_code`),
   KEY `ix_event_waiver_context_club` (`club_acp_code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `organizer`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `organizer` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `event` int NOT NULL,
-  `user` int NOT NULL,
-  `contact_enable` tinyint(1) NOT NULL DEFAULT '0',
-  `contact_marker` tinyint GENERATED ALWAYS AS (if(`contact_enable`,1,NULL)) VIRTUAL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `event_user` (`event`,`user`),
-  UNIQUE KEY `one_contact_per_event` (`event`,`contact_marker`),
-  KEY `user` (`user`),
-  CONSTRAINT `fk_organizer_event` FOREIGN KEY (`event`) REFERENCES `event` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_organizer_user` FOREIGN KEY (`user`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `chk_organizer_contact` CHECK ((`contact_enable` in (0,1)))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `rba`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -175,7 +160,7 @@ CREATE TABLE `roster` (
   `last_change` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `event_member` (`event_id`,`rider_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=5030 DEFAULT CHARSET=latin1;
+) ENGINE=MyISAM AUTO_INCREMENT=5037 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `rusa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -197,7 +182,7 @@ CREATE TABLE `rusa` (
   KEY `club_id` (`club_id`),
   KEY `first_name` (`first_name`),
   KEY `first_last` (`first_name`,`last_name`)
-) ENGINE=MyISAM AUTO_INCREMENT=36269 DEFAULT CHARSET=latin1;
+) ENGINE=MyISAM AUTO_INCREMENT=36274 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `state`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -217,6 +202,7 @@ CREATE TABLE `user` (
   `first` tinytext NOT NULL,
   `last` tinytext NOT NULL,
   `email` char(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `phone` varchar(64) DEFAULT NULL,
   `password_hash` tinytext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `privilege` set('superuser') DEFAULT NULL,
   PRIMARY KEY (`id`),

@@ -56,36 +56,12 @@ class PermanentsCrud extends BaseController
 
         $this->login_check();
 
-        $rbaModel = model('Rba');
-        $member_id = $this->getMemberID();
-
-        if ($this->isSuperuser()) {
-            $region_underscore_where_clause = null;
-            $region_dot_where_clause = null;
-        } else {
-            $authorized_regions = $rbaModel->getAuthorizedRegions($member_id);
-            if (empty($authorized_regions))
-                $this->die_info('Access Denied', "No regions authorized for this user.");
-
-
-            // If GroceryCrud had orWhere this wouldn't be needed
-            // Not sure if both _id and .id are really needed, but this works
-
-            $where_list = array_map(fn ($r) => "region_id = $r", $authorized_regions);
-            $region_underscore_where_clause = '(' . implode(' OR ', $where_list) . ')';
-
-            $where_list = array_map(fn ($r) => "region.id = $r", $authorized_regions);
-            $region_dot_where_clause = '(' . implode(' OR ', $where_list) . ')';
+        $regionIds = $this->isSuperuser() ? null : (model('Rba')->getAuthorizedRegions($this->getMemberID()) ?? []);
+        if ($regionIds === []) {
+            $this->die_info('Access Denied', 'No regions authorized for this user.');
         }
 
-        $crud = new EventGroceryCrud();
-
-        $crud->setRelation(
-            'region_id',
-            'region',
-            '{club_name}',
-            $this->isSuperuser() ? null : $region_dot_where_clause
-        );
+        $crud = new EventGroceryCrud($regionIds);
         $crud->setRelation('start_state_id', 'state', '{fullname}');
         $crud->setRelation('start_country_id', 'country', '{fullname}', null, null, 236);  // US Default
 
@@ -112,13 +88,8 @@ class PermanentsCrud extends BaseController
                 break;
         }
 
-        if (false == $this->isSuperuser()) {
-            $crud->where($region_underscore_where_clause);
-        }
-
         $crud->setAdd();
 
-        $crud->setRule('region', 'Region', 'required');
         $crud->setRule('country', 'Country', 'required');
         $crud->setRule('sanction', 'Sanction', 'required');
         $crud->setRule('name', 'Event Name', 'required');
@@ -152,12 +123,10 @@ class PermanentsCrud extends BaseController
         //     return ("route_manager/$x");}, false);
 
 
-        $crud->columns(['event_code', 'region_id', 'name', 'distance', 'start_datetime', 'status', 'event_info', 'riders', 'route', 'cue_version', 'generate']);
         $crud->displayAs('start_datetime', 'Start Date/Time');
         $crud->displayAs('start_state_id', 'State');
         $crud->displayAs('start_country_id', 'Country');
         $crud->displayAs('distance', 'Official Dist (km)');
-        $crud->displayAs('region_id', 'Region');
         $crud->displayAs('gravel_distance', 'Official Gravel (km)');
         $crud->displayAs('event_info', 'Info');
         $crud->displayAs('cue_version', 'Version');

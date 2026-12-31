@@ -66,8 +66,8 @@ class User extends Model
         }];
     }
 
-    /** Emergency contact eligibility only. Regional authorization is checked separately. */
-    public static function contactErrors(array $user): array
+    /** Site roles receive email and do not require an emergency phone. */
+    public static function roleContactErrors(array $user): array
     {
         $errors = [];
         foreach (['first' => 'first name', 'last' => 'last name', 'email' => 'email address'] as $field => $label) {
@@ -78,6 +78,13 @@ class User extends Model
         if (!isset($errors['email']) && !filter_var($user['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Invalid email address';
         }
+        return $errors;
+    }
+
+    /** Emergency contact eligibility only. Regional authorization is checked separately. */
+    public static function contactErrors(array $user): array
+    {
+        $errors = self::roleContactErrors($user);
         $phoneError = self::phoneError($user['phone'] ?? null);
         if ($phoneError !== null) {
             $errors['phone'] = rtrim($phoneError, '.');

@@ -54,13 +54,11 @@
     <!-- Float links to the right. -->
     <div class="w3-right">
 
-        <?php if ($session['logged_in'] == 1) :
-
-            if ($session['is_superuser']) {
-                echo ('<i TITLE="SuperUser" class="w3-bar-item w3-red fa-brands fa-superpowers"></i>');
-            }
-
-        ?>
+        <?php if ($session['logged_in'] == 1) : ?>
+            <?php if ($session['is_superuser']) : ?>
+                <a href="/settings" title="Settings" aria-label="Settings" class="w3-bar-item w3-button"><i class="fa-solid fa-gear"></i></a>
+                <i title="SuperUser" class="w3-bar-item w3-red fa-brands fa-superpowers"></i>
+            <?php endif; ?>
 
             <span style="font-style: italic;" class="w3-bar-item w3-hide-small w3-medium "><?= $session['first_last'] ?></span>
             <a href="/profile" title="Regional Users" class="w3-bar-item w3-button"><i class="fa fa-user"></i></a>

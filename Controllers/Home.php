@@ -104,7 +104,7 @@ class Home extends BaseController
                 'last'  => 'trim|required|alpha_space',
                 'password'  => 'trim|required|min_length[8]',
                 'email'  => 'trim|required|valid_email|is_unique[user.email]',
-                'phone'  => 'required|max_length[64]',
+                'phone'  => \App\Models\User::phoneRules(),
                 'v' => [fn ($value) => $this->bicycle_check($value)]
             ];
 
@@ -125,40 +125,64 @@ class Home extends BaseController
                 FILTER_SANITIZE_FULL_SPECIAL_CHARS
             );
 
-            if (!$validation->run($requestData)) {
-                $this->viewData['errors'] = $validation->getErrors();
-            } else {
-                $this->register_new_user($requestData);
-                return $this->load_view(['register_success']);
+            if ($validation->run($requestData)) {
+                foreach (\App\Models\User::contactErrors($requestData) as $field => $message) {
+                    $validation->setError($field, $message);
+                }
+                if (!$validation->getErrors()) {
+                    if ($this->register_new_user($requestData)) {
+                        return $this->load_view(['register_success']);
+                    }
+                    $validation->setError('region', 'Registration failed. Check that the region is still available and try again.');
+                }
             }
+            $this->viewData['errors'] = $validation->getErrors();
         }
 
         return $this->home();
     }
 
-    protected function register_new_user($requestData)
+    protected function register_new_user($requestData): bool
     {
         $rbaModel = model('Rba');
+        $regionId = (int) $requestData['region'];
+        $userData = [
+            'first' => $requestData['first'],
+            'last' => $requestData['last'],
+            'email' => $requestData['email'],
+            'phone' => trim($requestData['phone']),
+            'password_hash' => password_hash($requestData['password'], PASSWORD_DEFAULT),
+        ];
 
-        extract($requestData);
-        $password_hash =
-            password_hash($password, PASSWORD_DEFAULT);
-
-        //$userModel = model('User');
-        $phone = trim($phone);
-        $userData = compact(['first', 'last', 'email', 'phone', 'password_hash']);
-        $this->userModel->insert($userData);
-
-        $u = $this->userModel->where('email', $email)->first();
-
-        if (empty($u)) trigger_error("Could not find user_id of user just inserted!?", E_USER_ERROR);
-
-        $userID = $u['id'];
-
-        // $regionModel = model('Region');
-        // $this->regionModel->update($region, ['rba_user_id' => $userID]);
-        $rbaModel->insert(['user_id' => $userID, 'region_id' => $region], false) or
-            $this->die_message(__METHOD__, "Couldn't add RBA to region.");
+        $db = db_connect();
+        if (!$db->transBegin()) {
+            return false;
+        }
+        try {
+            // Serialize competing registrations and recheck the claim before creating an account.
+            $region = $db->query('SELECT id FROM region WHERE id = ? FOR UPDATE', [$regionId])->getRow();
+            if (!$region || $rbaModel->hasRBA($regionId)) {
+                $db->transRollback();
+                return false;
+            }
+            $userId = $this->userModel->insert($userData);
+            if (!$userId) {
+                throw new \RuntimeException('Failed to create user.');
+            }
+            $assigned = $rbaModel->insert([
+                'user_id' => $userId,
+                'region_id' => $regionId,
+                'contact_enable' => 1,
+            ], false);
+            if (!$assigned || !$db->transStatus() || !$db->transCommit()) {
+                throw new \RuntimeException('Failed to register primary contact.');
+            }
+            return true;
+        } catch (\Throwable $error) {
+            $db->transRollback();
+            log_message('error', 'Registration failed for region ' . $regionId . ' (' . get_class($error) . ')');
+            return false;
+        }
     }
 
 

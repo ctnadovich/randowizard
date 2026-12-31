@@ -30,17 +30,57 @@ class User extends Model
     protected $returnType     = 'array';
     protected $allowedFields = ['first','last','email','phone','password_hash'];
 
+    /** Validate a single dialable number without imposing a particular country's format. */
+    private static function phoneError($value): ?string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return 'Missing phone number';
+        }
+        $phone = str_replace(' ', '', $value);
+        // Allow a leading +, digit groups and one parenthesized area code.
+        if (strlen($value) > 64 || substr_count($phone, '(') > 1
+            || !preg_match('/^\+?(?:[0-9]|\([0-9]+\))(?:[.-]?(?:[0-9]|\([0-9]+\)))*$/D', $phone)) {
+            return 'Use digits, spaces, parentheses, periods, hyphens and an optional leading + for the phone number.';
+        }
+        $digits = preg_replace('/[^0-9]/', '', $phone);
+        if (str_starts_with($phone, '+') && $digits[0] === '0') {
+            return 'Enter a country code after + without a leading zero.';
+        }
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+        if (strlen($digits) < 7 || strlen($digits) > 15) {
+            return 'Enter a phone number with 7 to 15 digits.';
+        }
+        if (preg_match('/^([0-9])\1+$/', $digits) || in_array($digits, ['1234567890', '0123456789', '9876543210', '0987654321'], true)) {
+            return 'Enter a phone number other than a placeholder.';
+        }
+        return null;
+    }
+
+    public static function phoneRules(): array
+    {
+        return ['required', 'max_length[64]', static function ($value, $data, &$error) {
+            $error = self::phoneError($value);
+            return $error === null;
+        }];
+    }
+
     /** Emergency contact eligibility only. Regional authorization is checked separately. */
     public static function contactErrors(array $user): array
     {
         $errors = [];
-        foreach (['first' => 'first name', 'last' => 'last name', 'email' => 'email address', 'phone' => 'phone number'] as $field => $label) {
+        foreach (['first' => 'first name', 'last' => 'last name', 'email' => 'email address'] as $field => $label) {
             if (trim($user[$field] ?? '') === '') {
                 $errors[$field] = 'Missing ' . $label;
             }
         }
         if (!isset($errors['email']) && !filter_var($user['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Invalid email address';
+        }
+        $phoneError = self::phoneError($user['phone'] ?? null);
+        if ($phoneError !== null) {
+            $errors['phone'] = rtrim($phoneError, '.');
         }
         return $errors;
     }
@@ -60,8 +100,8 @@ class User extends Model
         if ($userIds !== null) {
             $users->whereIn('id', $userIds);
         }
-        foreach ($users->select('first, last, email, phone')->get()->getResultArray() as $user) {
-            if (isset(self::contactErrors($user)['phone'])) {
+        foreach ($users->select('phone')->get()->getResultArray() as $user) {
+            if (self::phoneError($user['phone']) !== null) {
                 return true;
             }
         }

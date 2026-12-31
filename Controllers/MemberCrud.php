@@ -149,7 +149,7 @@ class MemberCrud extends BaseController
         $crud->setRule('first', 'First Name', 'trim|required|alpha_space');
         $crud->setRule('last', 'Last Name', 'trim|required|alpha_space');
         $crud->requiredFields(['email', 'phone']);
-        $crud->setRule('phone', 'Phone', 'required|max_length[64]');
+        $crud->setRule('phone', 'Phone', \App\Models\User::phoneRules());
         $crud->setRule('password_hash', 'Password', 'trim|required|min_length[8]');
 
         // We replace the actual password with not_a_password, which consequently, 

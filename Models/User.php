@@ -30,6 +30,26 @@ class User extends Model
     protected $returnType     = 'array';
     protected $allowedFields = ['first','last','email','phone','password_hash'];
 
+    /** Emergency contact eligibility only. Regional authorization is checked separately. */
+    public static function contactErrors(array $user): array
+    {
+        $errors = [];
+        foreach (['first' => 'first name', 'last' => 'last name', 'email' => 'email address', 'phone' => 'phone number'] as $field => $label) {
+            if (trim($user[$field] ?? '') === '') {
+                $errors[$field] = 'Missing ' . $label;
+            }
+        }
+        if (!isset($errors['email']) && !filter_var($user['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Invalid email address';
+        }
+        return $errors;
+    }
+
+    public static function isValidContact(array $user): bool
+    {
+        return self::contactErrors($user) === [];
+    }
+
     /** Check the whole visible user list, independent of grid filters and pagination. */
     public function hasMissingPhones(?array $userIds): bool
     {
@@ -40,8 +60,12 @@ class User extends Model
         if ($userIds !== null) {
             $users->whereIn('id', $userIds);
         }
-        return $users->select('id')->where("COALESCE(phone, '') REGEXP '^[[:space:]]*$'", null, false)
-            ->get(1)->getRow() !== null;
+        foreach ($users->select('first, last, email, phone')->get()->getResultArray() as $user) {
+            if (isset(self::contactErrors($user)['phone'])) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

@@ -95,8 +95,9 @@ class EventLister extends EventProcessor
 
 		foreach ($all_events as $event) {
 
-			$event_status = $event['status'];
-			if ($event_status == 'hidden' || $event_status == 'canceled') continue;
+			if (empty($event['cue_version']) || $this->eventModel->statusQ($event, ['hidden', 'canceled'])) {
+				continue;
+			}
 
 			$event_code = $event['region_id'] . "-" . $event['id'];
 

@@ -29,6 +29,7 @@ use App\Models\Event;
 use App\Models\Roster;
 use App\Models\Checkin;
 use App\Models\Rusa;
+use App\Models\User;
 
 
 class EventProcessor extends BaseController
@@ -298,9 +299,12 @@ class EventProcessor extends BaseController
 		$organizer = $this->eventModel->getOrganizer($event);
 		$organizer_name = trim(($organizer['first'] ?? '') . ' ' . ($organizer['last'] ?? ''));
 		$organizer_phone = trim($organizer['phone'] ?? '');
-		$missing_organizer_details = $organizer_name === '' || $organizer_phone === '';
+		$contactErrors = User::contactErrors($organizer ?? []);
+		$missing_organizer_details = !empty($contactErrors);
 		if ($missing_organizer_details) {
-			$other_warnings[] = 'Missing organizer or regional contact name or phone number.';
+			$other_warnings[] = $organizer
+				? 'Incomplete organizer contact. ' . implode('. ', $contactErrors) . '.'
+				: 'No organizer or regional contact found.';
 			$organizer_name = $organizer_name ?: 'UNKNOWN';
 			$organizer_phone = $organizer_phone ?: 'UNKNOWN';
 		}

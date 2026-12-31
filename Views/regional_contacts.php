@@ -34,8 +34,8 @@
     ?>
     <?php if ($unavailable): ?>
         <details class="w3-panel w3-pale-yellow w3-padding">
-            <summary><?= count($unavailable) ?> with no eligible administrator</summary>
-            <p>Assign an administrator with a valid email address before choosing a contact.</p>
+            <summary><?= count($unavailable) ?> with no administrator</summary>
+            <p>Assign an administrator before choosing a contact.</p>
             <ul>
                 <?php foreach ($unavailable as $id => $region): ?>
                     <li><?= esc($region['name']) ?> (ACP <?= (int) $id ?>)</li>
@@ -48,7 +48,11 @@
         <summary class="w3-padding w3-light-grey">Choose contacts by region (<?= count($available) ?>)</summary>
     <?php endif; ?>
     <?php foreach ($available as $id => $region): ?>
-        <?php $current = $region['current']; ?>
+        <?php
+        $current = $region['current'];
+        $primary = $region['choices'][$current] ?? null;
+        $hasEligible = in_array([], array_column($region['choices'], 'errors'), true);
+        ?>
         <form action="<?= esc(site_url('profile/contact'), 'attr') ?>" method="post" class="w3-panel w3-border w3-padding">
             <?= csrf_field() ?>
             <input type="hidden" name="region_id" value="<?= (int) $id ?>">
@@ -57,19 +61,36 @@
                 <strong><?= esc($region['name']) ?> (ACP <?= (int) $id ?>)</strong>
                 <?= esc($region['club']) ?>
             </label>
-            <?php if (!isset($region['choices'][$current])): ?>
+            <?php if (!$primary): ?>
                 <p class="w3-text-red">No available primary contact</p>
+            <?php elseif ($primary['errors']): ?>
+                <p class="w3-text-red">Current contact <?= esc($primary['name'] ?: $primary['email']) ?> — <?= esc(implode(', ', $primary['errors'])) ?></p>
+            <?php endif; ?>
+            <?php if (!$hasEligible): ?>
+                <p>Complete an administrator's contact information in Regional Users before saving.</p>
             <?php endif; ?>
             <div class="w3-section">
                 <select id="primary-<?= (int) $id ?>" name="user_id" required class="w3-select w3-border" style="max-width: 40em">
-                    <?php if (!isset($region['choices'][$current])): ?>
+                    <?php if (!$primary || $primary['errors']): ?>
                         <option value="" selected disabled>Choose an administrator</option>
                     <?php endif; ?>
                     <?php foreach ($region['choices'] as $userId => $member): ?>
-                        <option value="<?= (int) $userId ?>" <?= $current === (int) $userId ? 'selected' : '' ?>><?= esc($member['name']) ?> &lt;<?= esc($member['email']) ?>&gt;</option>
+                        <?php
+                        $label = $member['name'] ?: 'User #' . $userId;
+                        if ($member['email'] !== '') {
+                            $label .= ' <' . $member['email'] . '>';
+                        }
+                        if ($member['errors']) {
+                            $label .= ' — ' . implode(', ', $member['errors']);
+                        }
+                        ?>
+                        <option value="<?= (int) $userId ?>"
+                            <?php if ($member['errors']): ?>disabled class="w3-text-grey"
+                            <?php elseif ($current === (int) $userId): ?>selected
+                            <?php endif; ?>><?= esc($label) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="w3-button w3-blue">Save primary contact</button>
+                <button type="submit" class="w3-button w3-blue" <?= $hasEligible ? '' : 'disabled' ?>>Save primary contact</button>
             </div>
         </form>
     <?php endforeach; ?>
@@ -79,5 +100,5 @@
 </section>
 <?php endif; ?>
 <?php if ($missingPhones): ?>
-    <p class="w3-container w3-text-red" role="alert">Some users are missing emergency contact phone numbers.</p>
+    <p class="w3-container w3-text-red" role="alert">Some users are missing contact phone numbers.</p>
 <?php endif; ?>

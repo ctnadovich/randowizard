@@ -20,6 +20,8 @@
 
 namespace App\Libraries;
 
+use App\Models\User;
+
 /** Explicit event fields keep archived database columns out of forms and writes. */
 final class EventGroceryCrud extends GroceryCrud
 {
@@ -67,10 +69,9 @@ final class EventGroceryCrud extends GroceryCrud
                     $error = $label . ' could not be found. Check Regional Users.';
                     return false;
                 }
-                if (trim($contact['first'] ?? '') === '' || trim($contact['last'] ?? '') === ''
-                    || !filter_var($contact['email'] ?? '', FILTER_VALIDATE_EMAIL)
-                    || trim($contact['phone'] ?? '') === '') {
-                    $error = $label . ' needs a first and last name, valid email address and emergency phone number. Check Regional Users.';
+                $errors = User::contactErrors($contact);
+                if ($errors) {
+                    $error = $label . ' is incomplete. ' . implode('. ', $errors) . '. Check Regional Users.';
                     return false;
                 }
                 return true;

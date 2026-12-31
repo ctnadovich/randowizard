@@ -86,7 +86,7 @@ class Rba extends Model
         }
 
         $query = $this->db->table('region')
-            ->select('region.id, region.region_name, region.club_name, rba.user_id, rba.contact_enable, user.first, user.last, user.email')
+            ->select('region.id, region.region_name, region.club_name, rba.user_id, rba.contact_enable, user.first, user.last, user.email, user.phone')
             ->join('rba', 'rba.region_id = region.id', 'left')
             ->join('user', 'user.id = rba.user_id', 'left')
             ->orderBy('region.region_name, region.id, user.last, user.first, user.id');
@@ -106,10 +106,11 @@ class Rba extends Model
             if ($row['contact_enable']) {
                 $regions[$id]['current'] = (int) $row['user_id'];
             }
-            if (filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+            if ($row['user_id'] !== null) {
                 $regions[$id]['choices'][$row['user_id']] = [
                     'name' => trim($row['first'] . ' ' . $row['last']),
-                    'email' => $row['email'],
+                    'email' => $row['email'] ?? '',
+                    'errors' => User::contactErrors($row),
                 ];
             }
         }
@@ -124,7 +125,7 @@ class Rba extends Model
         try {
             // Recheck membership under lock, including the submitting administrator.
             $rows = $this->db->query(
-                'SELECT r.user_id, r.contact_enable, u.email FROM rba r
+                'SELECT r.user_id, r.contact_enable, u.first, u.last, u.email, u.phone FROM rba r
                  JOIN region g ON g.id = r.region_id
                  LEFT JOIN user u ON u.id = r.user_id
                  WHERE r.region_id = ? FOR UPDATE', [$regionId]
@@ -140,7 +141,7 @@ class Rba extends Model
                 if ($row['contact_enable']) {
                     $current = $member;
                 }
-                if ($member === $userId && filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+                if ($member === $userId && User::isValidContact($row)) {
                     $eligible = true;
                 }
             }

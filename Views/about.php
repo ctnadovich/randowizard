@@ -282,6 +282,18 @@ an official results CSV file is available for upload. </p>
                 </p>
 
        
+    <h2>Contact Forms <i class="fa fa-envelope"></i></h2>
+
+        <p>These CAPTCHA-protected forms let riders contact you while keeping your email address private.
+            A CONTACT link appears automatically on your regional events page and each individual event page.
+            You can also link to the forms from your club website.</p>
+        <ul>
+            <li><b>Regional contact</b> https://randonneuring.org/contact/region/<code>&LT;ACP CLUB CODE&GT;</code></li>
+            <li><b>Event contact</b> https://randonneuring.org/contact/event/<code>&LT;EVENT CODE&GT;</code></li>
+        </ul>
+        <p>The regional form automatically emails the primary RBA. The event form emails the designated
+            organizer or, if none is assigned, the primary RBA.</p>
+
             <h2>Privacy</h2>
 
             See the <A HREF="https://randonneuring.org/PRIVACY.txt"> Privacy Policy</A>.

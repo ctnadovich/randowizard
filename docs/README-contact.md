@@ -28,10 +28,11 @@ regional events and event information pages use the CONTACT tab.
 ### Site roles
 
 The [role model](../Models/Role.php) looks up `role.role` and follows
-`role.user_id` to `user.id`. A database administrator currently maintains
-these assignments directly in the `role` table. There is no role management
-screen yet. Use the member's unique login email to identify the correct ID
-when names coincide.
+`role.user_id` to `user.id`. Superusers can open **Settings → Roles**
+(`/settings/roles`) to manage these assignments. The contact selector lists
+users across all regions by name and email. A first name, last name and
+valid email address are required. A phone number is optional for role contacts.
+Choose **&lt;not set&gt;** to clear the assignment without deleting the role.
 
 Keep the role key stable because it forms part of the public URL. Change
 `title` and `description` to update the public wording. The form prefixes

@@ -91,6 +91,23 @@ CREATE TABLE `event_waiver_context` (
   KEY `ix_event_waiver_context_club` (`club_acp_code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `password_reset`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `password_reset` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_password_reset_user` (`user_id`),
+  UNIQUE KEY `uq_password_reset_token` (`token_hash`),
+  KEY `idx_password_reset_expires` (`expires`),
+  CONSTRAINT `fk_password_reset_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_password_reset_expiry` CHECK ((`expires` > `created`))
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `rba`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -160,7 +177,7 @@ CREATE TABLE `roster` (
   `last_change` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `event_member` (`event_id`,`rider_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=5037 DEFAULT CHARSET=latin1;
+) ENGINE=MyISAM AUTO_INCREMENT=5039 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `rusa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -182,7 +199,7 @@ CREATE TABLE `rusa` (
   KEY `club_id` (`club_id`),
   KEY `first_name` (`first_name`),
   KEY `first_last` (`first_name`,`last_name`)
-) ENGINE=MyISAM AUTO_INCREMENT=36274 DEFAULT CHARSET=latin1;
+) ENGINE=MyISAM AUTO_INCREMENT=36281 DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `state`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

@@ -22,6 +22,7 @@
                     <?=input_field('email','Enter Email Address',$errors,'text', !empty($login_error))?>
                     <?=input_field('password','Enter Access Password',$errors,'password', !empty($login_error))?>
 
+                    <p class="w3-small"><a href="/forgot_password">Forgot your password?</a></p>
                     <div class="w3-bar">
                         <button type='submit' name="login" value="login" class="w3-btn w3-black w3-hover-green">Log In</button>
                         <button type='submit' name="cancel" value="cancel" class="w3-btn w3-black w3-hover-green">Cancel</button>

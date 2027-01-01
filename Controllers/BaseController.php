@@ -61,11 +61,22 @@ abstract class BaseController extends Controller
         // Preload any models, libraries, etc, here.
 
         $this->session = \Config\Services::session();
+        $this->userModel = model('User');
+        // A new password hash invalidates every previous login, including SU sessions.
+        if ($this->session->get('logged_in')) {
+            $account = $this->userModel->select('password_hash')->find((int) $this->session->get('user_id'));
+            if (!$account || !hash_equals(hash('sha256', $account['password_hash']),
+                (string) $this->session->get('login_fingerprint'))) {
+                $this->clearSession();
+                $this->session->regenerate(true);
+            }
+        }
         $this->viewData['session'] = $this->session->get();
+        unset($this->viewData['session']['login_fingerprint'],
+            $this->viewData['session'][\App\Libraries\Bicycle_captcha::SESSION_KEY]);
         if (!isset($this->viewData['session']['logged_in'])) $this->viewData['session']['logged_in'] = false;
         $this->viewData['errors'] = [];
 
-        $this->userModel = model('User');
         $this->regionModel = model('Region');
     }
 
@@ -280,6 +291,8 @@ abstract class BaseController extends Controller
             $user = $this->userModel->where(['id' => $user])->first();
         }
         if (!empty($user)) {
+            $this->session->regenerate(true);
+            $this->session->set('login_fingerprint', hash('sha256', $user['password_hash']));
             $this->session->set('logged_in', TRUE);
             $this->session->set('user_id', $user['id']);
             $this->session->set('first_name', $user['first']);
@@ -300,6 +313,7 @@ abstract class BaseController extends Controller
 
     protected function clearSession()
     {
+        $this->session->remove('login_fingerprint');
         $this->session->remove('logged_in');
         $this->session->remove('user_id');
         $this->session->remove('first_name');

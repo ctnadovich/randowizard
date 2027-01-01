@@ -22,6 +22,8 @@
 <nav class="w3-bar w3-black" aria-label="Settings">
     <a class="w3-bar-item w3-button<?= !empty($rolesActive) ? ' w3-dark-grey' : '' ?>"
        href="/settings/roles" <?= !empty($rolesActive) ? 'aria-current="page"' : '' ?>>Roles</a>
+    <a class="w3-bar-item w3-button<?= isset($emailLists) ? ' w3-dark-grey' : '' ?>"
+       href="/settings/contact_users" <?= isset($emailLists) ? 'aria-current="page"' : '' ?>>CONTACT USERS</a>
 </nav>
 <?php if (!empty($rolesActive)): ?>
 <p>Each role has one contact. Choosing &lt;not set&gt; makes its contact form unavailable.</p>

@@ -41,6 +41,17 @@ class Settings extends BaseController
         return $this->load_view(['settings']);
     }
 
+    public function contactUsers()
+    {
+        $this->requireSuperuser();
+        $this->viewData['title'] = 'Contact Users — Randonneuring.org';
+        $this->viewData['emailLists'] = [
+            'All Users' => $this->userModel->emailList(),
+            'Primary Regional Contacts' => $this->userModel->emailList(true),
+        ];
+        return $this->load_view(['settings', 'contact_users']);
+    }
+
     public function roles()
     {
         $this->requireSuperuser();

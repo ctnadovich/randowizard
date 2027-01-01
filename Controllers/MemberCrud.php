@@ -189,6 +189,12 @@ class MemberCrud extends BaseController
 
         // Convert plaintext password to hash and save only if the password was changed
         $crud->callbackBeforeUpdate([$this, 'prepareProfileUpdate']);
+        $crud->callbackAfterUpdate(function ($state) {
+            if (isset($state->data['password_hash'])) {
+                model('PasswordReset')->revoke((int) $state->primaryKeyValue);
+            }
+            return $state;
+        });
 
         $crud->callbackAfterDelete(function ($stateParameters) use($rbaModel) {
             $rbaModel->deleteRBAUser($stateParameters->primaryKeyValue);

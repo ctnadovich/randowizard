@@ -97,6 +97,16 @@ class User extends Model
         return self::contactErrors($user) === [];
     }
 
+    public function emailList(bool $primaryOnly = false): array
+    {
+        $query = $this->db->table('user')->distinct()->select('TRIM(user.email) AS address', false);
+        if ($primaryOnly) {
+            $query->join('rba', 'rba.user_id = user.id')->where('rba.contact_enable', 1);
+        }
+        $rows = $query->where('user.email !=', '')->orderBy('address')->get()->getResultArray();
+        return array_column($rows, 'address');
+    }
+
     /** Check the whole visible user list, independent of grid filters and pagination. */
     public function hasMissingPhones(?array $userIds): bool
     {

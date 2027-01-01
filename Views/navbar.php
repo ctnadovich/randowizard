@@ -92,7 +92,6 @@
             <a href="/login" title="Log In" class="w3-bar-item w3-hide-small">Log In</a>
         <?php endif; ?>
 
-        <!-- <?= print_r($session, true); ?>  -->
 
     </div>
 </div>

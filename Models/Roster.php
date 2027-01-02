@@ -64,10 +64,6 @@ class Roster extends Model
         return $this->findAll();
     }
 
-    public function get_result($local_event_id, $rider_id){
-        return $this->get_record($local_event_id, $rider_id);
-    }
-
     public function get_record($local_event_id, $rider_id){
         $this->where([
             'rider_id' => $rider_id,
@@ -77,29 +73,28 @@ class Roster extends Model
         return $this->first();
     }
 
-    public function record_finish($local_event_id, $rider_id, $elapsed_time){
-        $this->where('rider_id', $rider_id);
-        $this->where('event_id', $local_event_id);
+    /** eBrevet may update an existing entry only. Never replace a recorded finish. */
+    public function record_result($local_event_id, $rider_id, $result, $elapsed_time = null)
+    {
+        $data = ['result' => $result];
+        if ($result === 'finish') {
+            if ($elapsed_time === null) {
+                return;
+            }
+            $data['elapsed_time'] = $elapsed_time;
+        }
 
-        // throw new \Exception(__METHOD__ . "  $local_event_id, $rider_id, $elapsed_time");
-
-
-        $this->set('result','finish');
-        $this->set('elapsed_time',$elapsed_time);
-
-        $this->update();
-
-    }
-
-    public function upsert_result($local_event_id, $rider_id, $result){
-        $data=[
-            'rider_id' => $rider_id,
-            'event_id' => $local_event_id,
-            'result'=>$result
-        ];
-
-        $this->upsert($data);
-
+        // Repeat the finish guard in the UPDATE in case another report arrived first.
+        $ok = $this->where('event_id', $local_event_id)
+            ->where('rider_id', $rider_id)
+            ->groupStart()
+                ->where('result IS NULL', null, false)
+                ->orWhere('result !=', 'finish')
+            ->groupEnd()
+            ->update(null, $data);
+        if (!$ok) {
+            throw new \RuntimeException('FAILED TO SAVE RESULT');
+        }
     }
 
     public function get_rusa_results($local_event_id){

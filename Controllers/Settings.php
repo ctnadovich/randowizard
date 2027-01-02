@@ -24,7 +24,7 @@ use App\Libraries\RoleGroceryCrud;
 
 class Settings extends BaseController
 {
-    private function requireSuperuser(): void
+    protected function requireSuperuser(): void
     {
         if (!$this->isLoggedIn() || !$this->isSuperuser()) {
             http_response_code(403);

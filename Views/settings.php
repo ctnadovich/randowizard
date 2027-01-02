@@ -24,7 +24,12 @@
        href="/settings/roles" <?= !empty($rolesActive) ? 'aria-current="page"' : '' ?>>Roles</a>
     <a class="w3-bar-item w3-button<?= isset($emailLists) ? ' w3-dark-grey' : '' ?>"
        href="/settings/contact_users" <?= isset($emailLists) ? 'aria-current="page"' : '' ?>>CONTACT USERS</a>
+    <a class="w3-bar-item w3-button<?= !empty($randonneursActive) ? ' w3-dark-grey' : '' ?>"
+       href="/settings/randonneurs" <?= !empty($randonneursActive) ? 'aria-current="page"' : '' ?>>Randonneurs</a>
 </nav>
+<?php if (!empty($randonneursActive)): ?>
+<p>Changing the authority or rider ID affects roster matching. Existing event rosters still use their own copies of rider names.</p>
+<?php endif ?>
 <?php if (!empty($rolesActive)): ?>
 <p>Each role has one contact. Choosing &lt;not set&gt; makes its contact form unavailable.</p>
 <script>

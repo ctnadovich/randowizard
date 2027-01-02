@@ -203,6 +203,10 @@ generated web pages and JSON objects that can be incorporated, shared, or linked
         roster contain the riders name and ID information, the roster also holds the official rider results for the event (eg: finish time).
 Automatically saved rider checkins and finish results uploaded from eBrevet require a roster in the event manager. And, of course, official results upload by CSV file require the roster with results. </p>
 
+        <p>Before the ride, add each eBrevet rider to the event roster, including anyone doing a preride.
+        The Rider ID in the app must match the roster entry for that event.
+        Randonneuring.org rejects check-ins and results from unlisted riders.</p>
+
         <p>The Riders button in the event table allows you to manage the rider roster for your event.</p>
 
                  <IMG SRC=https://randonneuring.org/assets/local/images/ManageRidersMenu.png style="width:100%; max-width: 175px;">

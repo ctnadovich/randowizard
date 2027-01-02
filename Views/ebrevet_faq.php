@@ -45,6 +45,12 @@ they provide strong, reliable, robust proof of passage. </p>
 <li>You also still need a paper brevet card to FINISH an event. At the finish, you must write your time of arrival at the finish control, write the <b>finish code</b> from the app, and sign the paper card to assert that you completed the ride and return the card to the organizer.  </li>
 <li>If your phone dies, or you have other technical problems with the app, you can switch back to the paper card and still get credit for the ride.</li></ol>
 
+<h3>Why does my upload say “RIDER NOT ON EVENT ROSTER”?</h3>
+<p>Randonneuring.org accepts check-ins and results only for riders already on that event’s roster.
+Check that you selected the correct event and entered the Rider ID the organizer has on file.
+If both are correct, ask the organizer to check the roster before you retry.
+Uploading from eBrevet does not register you for a ride.</p>
+
 <h3>Can I use eBrevet to track riders at my event?</h3>
 
 <p>eBrevet is NOT a tracking app. 

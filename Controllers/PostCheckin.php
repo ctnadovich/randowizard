@@ -76,6 +76,12 @@ class PostCheckin extends EventProcessor
 			$app_version = $d['app_version'];
 			$event_code = $d['event_id'];  // Global Event identifier Club-LEI
 			$rider_id = $d['rider_id'];
+			// Match only decimal IDs while the roster and check-in columns are INT.
+			if ((!is_string($rider_id) && !is_int($rider_id))
+				|| !preg_match('/\A0*[1-9][0-9]*\z/', (string) $rider_id)) {
+				throw new \Exception('INVALID RIDER ID');
+			}
+
 			$timestamp = $d['timestamp'];   // TODO compare with check in time
 			$signature = $d['signature'];
 			$start_style = $d['start_style'];
@@ -108,6 +114,12 @@ class PostCheckin extends EventProcessor
 
 			if (empty($event)) {
 				throw new \Exception("NO SUCH EVENT");
+			}
+
+			// Require this event's roster entry before writing any controls or results.
+			$entry = $this->rosterModel->get_record($local_event_id, $rider_id);
+			if (!$entry) {
+				throw new \Exception('RIDER NOT ON EVENT ROSTER');
 			}
 
 			if(key_exists('control_index', $d)) 
@@ -156,18 +168,10 @@ class PostCheckin extends EventProcessor
 					$d
 				);
 
-				$result = $this->rosterModel->get_result($local_event_id, $rider_id);
-
-				if ($result != 'finish') {  // roster finish is immutable
-
-					if ($overall_outcome == 'finish') {
-						if (array_key_exists('finish_elapsed_time', $d))
-							$this->rosterModel->record_finish($local_event_id, $rider_id, $d['finish_elapsed_time']);
-					} else {
-
-
-						$this->rosterModel->upsert_result($local_event_id, $rider_id, $overall_outcome);
-					}
+				if ($entry['result'] !== 'finish') {
+					$this->rosterModel->record_result(
+						$local_event_id, $rider_id, $overall_outcome, $d['finish_elapsed_time'] ?? null
+					);
 				}
 			} else {
 				throw new \Exception('NO OUTCOMES');

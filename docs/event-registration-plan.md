@@ -3,15 +3,16 @@
 Design handoff, January 1, 2027. This project is in planning. The proposed schema
 and registration flow have not been implemented.
 
-The goal is a public page where a rider can register for a specific event,
+The goal is a public page where a rider can register for a RUSA event,
 complete the applicable waiver, and appear once on the roster. Regions that
 manage registration elsewhere must still be able to maintain their rosters
 manually or by CSV.
 
-**Two design discussions are still open.** Decide how riders maintain private
+**Open discussions.** Decide how to correct established rider names
+([section 5](#5-persistent-randonneur-identity)), how riders maintain private
 contact information ([section 10](#10-contact-information-maintenance)) and how
 registration integrates with electronic waivers
-([section 14](#14-electronic-waivers)). Neither workflow is settled.
+([section 14](#14-electronic-waivers)).
 
 In this document, **agreed** records a design decision, **proposed** identifies
 a recommendation for review, and **open** marks a question still to resolve.
@@ -37,6 +38,20 @@ The design assumes physical check-in and issuance of a brevet card at the
 start. Online identification primarily prevents mistakes, omissions, and abuse.
 
 ## 2. When to offer registration
+
+**Agreed.** Public self-registration is limited to RUSA events. There is no
+universal rider number across countries. Defer public signup for non-RUSA
+events and preserve their manual and CSV roster workflows.
+
+**Agreed eligibility test.** Follow roster vetting and check the organizing
+region with `hasOption($club_acp_code, 'rusa')`. All events under the
+Randonneurs USA umbrella require RUSA membership, whether sanctioned by
+ACP, RM, or RUSA. The `event.sanction` field affects printing formats and
+time calculations. It plays no part in identifying riders or determining
+which membership system applies.
+
+**Proposed UI.** Hide the enable switch for ineligible events. Enforce the
+regional restriction on the server, including direct requests.
 
 **Agreed.** Give organizers an independent enable switch and a cutoff expressed
 in days before the scheduled start. Fractional days are allowed. Do not add
@@ -67,8 +82,15 @@ to check membership.
 
 ## 3. Rider identification
 
-**Agreed.** Require RUSA number, first name, last name, and the existing
-[Bicycle CAPTCHA](../Libraries/Bicycle_captcha.php). City, state, and country
+**Agreed.** Label the public identifier field **RUSA Number** (or **RUSA #**
+where space is limited). Require it along with first name, last name, and the
+existing [Bicycle CAPTCHA](../Libraries/Bicycle_captcha.php). It identifies
+`rusa.rusa_id`, never the internal `randonneur.id`. Validate the submitted
+text before numeric conversion. Accept only ASCII decimal digits representing
+1 through 999999 with no leading zeros (PHP pattern `/\A[1-9][0-9]{0,5}\z/`).
+This syntax rule applies to RUSA numbers only.
+
+City, state, and country
 are possible future inputs. Do not require them now.
 
 | Match | Action |
@@ -82,7 +104,7 @@ into a membership directory. Only show public membership details needed to
 distinguish candidates. Never use private `randonneur` contact data in matches
 or suggestions. After selection, verify the specific candidate server-side.
 
-**Open.** Define normalization, acceptable typos and nicknames, and the
+**Open for online signup.** Define acceptable typos, nicknames, and the
 boundary between a mistyped number and conflicting identities. Test these
 against real naming patterns before choosing thresholds. A public membership
 match alone cannot establish control of a private contact record.
@@ -128,17 +150,93 @@ uniqueness in the database as well as checking in the application.
 external membership number separate. There must be no foreign key to the
 membership cache. A lapse in membership must never erase an identity or result.
 
+### Two identifier scopes
+
+**Agreed.** The external identity is the pair `(id_authority, rider_id)`.
+Enforce a composite unique key on those two non-null columns. Derive the
+authority from the event's organizing region on the server.
+
+| Scope | Authority | Who ensures consistent assignment |
+| --- | --- | --- |
+| National | `RUSA` for every region with the `rusa` option | Randonneurs USA assigns one membership number across all its regions. |
+| Regional | `REGION-<region.id>` for each other region | The region assigns codes consistently across all its events. |
+
+Store the external code as text. For RUSA, store the canonical decimal
+membership number in `randonneur.rider_id`. A separate `randonneur.rusa_id`
+would duplicate it. For regional codes, preserve leading zeros and allow
+alphanumeric identifiers. The exact visible ASCII character set and
+case-sensitivity of codes are open. Treat codes as strings throughout import,
+lookup, and export.
+
+Only RUSA currently provides national membership checks and public signup.
+Another national organization could later supply its own syntax, cache,
+and eligibility rules. For regional identities, collect only the code and
+name. Do not collect private contact information or run RUSA vetting.
+
+### Identifier conflicts in manual entry and CSV uploads
+
+For a regional authority, apply these rules across all its events, including
+when an entry has since been removed from an event roster. For CSV uploads,
+a name match in this table means a surname match under section 12. A
+different first name alone cannot trigger a conflict.
+
+| Submitted identity | Action |
+| --- | --- |
+| New code within this authority | Create a minimal randonneur, even if another code has the same name. |
+| Existing code and matching name | Reuse the existing randonneur. |
+| Existing code and conflicting name | Reject the manual entry or entire upload before changing the roster. Report the code and conflict. |
+| Same code in a different authority | Resolve independently. Never link people across authorities by code or name alone. |
+
+For example, after a region assigns `XYZ123` to John Doe, it cannot assign
+`XYZ123` to Jane Smith in a later event. John Doe under `ABC123` is a
+separate record. There is no reliable way to infer that the two Johns are
+the same person.
+
+**Organizer guidance for the upload form and documentation.** A rider code
+must always refer to the same cyclist within your region. If you reuse frame
+numbers, prefix each number with a unique event code, for example
+`SPRING2027-017`. Each new code creates an independent identity, so results
+under different codes will not be combined automatically. There is no
+event-only identifier scope.
+
+### Canonical names
+
+**Agreed.** Trim leading and trailing whitespace. Preserve the authority's
+capitalization, punctuation, internal spaces, and international characters
+for storage and display. Normalize only for comparison.
+
+| Source of identity | Canonical first and last names |
+| --- | --- |
+| RUSA | Use the verified RUSA record, including a live lookup for a new member. |
+| New regional code | The first accepted submission establishes both names. An omitted first name stays blank. |
+| Existing regional code | Keep the names already stored in `randonneur`, even if the new file supplies a previously omitted first name. |
+
+Tell regional organizers on the upload form and in the documentation that
+the first upload establishes the recorded name, including capitalization.
+Recommend supplying a first name when known. Subsequent uploads cannot
+correct or complete an established name.
+
+**Open for discussion.** Decide how to authorize spelling corrections and
+genuine name changes, reconcile later changes in RUSA records, and handle
+the effect on historical results.
+
 **Proposed field groups**
 
 | Purpose | Columns |
 | --- | --- |
 | Internal identity | `id` primary key |
-| Membership | `rusa_id` unique, nullable to accommodate non-RUSA riders |
+| External identity | `id_authority VARCHAR(64)`, `rider_id VARCHAR(64)`, unique as a pair |
 | Name | `first_name`, `last_name` |
 | Private contact | `email`, `phone` |
-| Mailing address | `address`, `city`, `state`, `postal_code`, `country` |
+| Mailing address | `address`, `city`, `state_id`, `postal_code`, `country_id` |
 | Emergency contact | `emergency_contact`, `emergency_phone` |
 | Record history | `created`, `last_changed` |
+
+Use nullable, indexed integer references to `state.id` and `country.id`.
+Follow the regional editor's lookup convention. Both lookup tables currently
+use MyISAM, so validate these references in the application. The state list
+covers US states and DC and includes an XX (Not USA) entry. Handling other
+countries' provinces remains an address design question.
 
 Use InnoDB and utf8mb4. Allow incomplete contact records for migrated and
 organizer-entered riders. Email need not be unique. Do not assume a shared
@@ -155,9 +253,9 @@ person into historical results.
 
 The [current schema](schema.sql) uses MyISAM for `roster`. Convert it to
 InnoDB to enforce foreign keys and support transactional imports. Retire
-`first_name` and `last_name` from the roster after migration. Retire or
-repurpose the existing `rider_id` only after external identifier mapping is
-settled. Never silently reinterpret old numbers as auto-incremented IDs.
+`first_name`, `last_name`, and `rider_id` from the roster after migration
+and verification. Obtain all three through `randonneur_id`. Never silently
+reinterpret old external codes as auto-incremented IDs.
 
 **Agreed registration methods**
 
@@ -172,6 +270,20 @@ Assign the method in trusted application code. Exclude it from editable CRUD
 fields and CSV input. A later import must never promote an entry to `online`.
 A future API may warrant its own method when implemented.
 
+### Check-ins belong to roster entries
+
+**Agreed.** Replace `checkin.event_id` and `checkin.rider_id` with a single
+non-null `checkin.roster_id` referencing `roster.id` with `ON DELETE RESTRICT`.
+Enforce uniqueness on `(roster_id, control_number)`. A roster entry cannot
+be deleted while any check-in references it. Preserve the existing roster
+row ID when reconciling CSV entries.
+
+Keep the eBrevet JSON fields unchanged. Resolve the public event code and
+the rider code under that event's authority to an existing roster entry.
+Use its internal ID for check-ins. Reject an unmatched report before writing
+anything. Retrieve event and rider information through the roster. Waivers
+retain their independent participant and event snapshots.
+
 ## 7. Historical migration
 
 **Proposed sequence.** Prepare a report and review exceptions before changing
@@ -183,13 +295,20 @@ the production schema. Preserve a recoverable copy of the original data.
    on rosters. Prefer the cached membership name, then a usable roster name
    from this or another event for the same verified number. Flag conflicting
    or missing identities. Do not import the entire membership cache.
-3. Preserve independent non-RUSA identities. Resolve numbering scope and
-   collisions before merging anyone. Never merge on name alone.
+3. Map non-RUSA codes within each regional authority. Flag conflicting
+   names, possible frame number reuse, and codes whose original formatting
+   was lost in integer storage. Review zero IDs separately, especially for
+   RUSA. Never combine unknown riders into a single identity.
 4. Backfill `randonneur_id` and mark existing roster rows `legacy`. Leave
    unknown contact details empty. Review unresolved rows individually.
-5. Compare original and migrated counts by event, results, elapsed times,
+5. Before retiring either legacy ID, backfill `checkin.roster_id` by matching
+   the original `(event_id, rider_id)` pair to `roster.id`. Report orphaned
+   check-ins and review them individually. Preserve unresolved records until
+   a disposition is agreed. Verify every mapped control before enforcing
+   the non-null foreign key and replacing the old indexes.
+6. Compare original and migrated counts by event, results, elapsed times,
    check-ins, and exports. Check for duplicates and lost or unmatched IDs.
-6. Switch all readers and writers together or use a staged compatibility
+7. Switch all readers and writers together or use a staged compatibility
    period. Enforce the final keys and remove redundant columns only after
    verification and a rollback review.
 
@@ -242,6 +361,24 @@ state for multi-step forms. Handle retries, expired forms, and simultaneous
 submissions. Keep abandoned signups out of published participation and results.
 Confirmation email, cancellation, capacity, and waiting lists remain open.
 
+### Event-specific registration questions
+
+**Expected need, open for discussion.** Organizers may need a T-shirt size,
+meal preference, or other information for a particular ride. A returning
+rider with complete contact information should still see the questions
+for that event. Keep these answers separate from reusable contact details
+in `randonneur`. A meal choice for one ride should not carry over to another.
+
+Discuss how organizers define questions and choices, which answers are
+required, when riders can revise them, and how organizers retrieve responses
+or totals for ordering. Decide who can see individual answers and when to
+delete them. Consider how to associate answers with a registration before
+settling the schema, including what happens if a rider withdraws.
+
+**Payments remain undecided.** Event-specific questions can be useful
+whether or not the site ever handles payments. Payment flows are outside
+the current design discussion.
+
 ## 10. Contact information maintenance
 
 **Open for discussion.** The rules for collecting a first set of contact
@@ -270,6 +407,10 @@ underlying identity, existing results, and waiver history when removing or
 correcting a roster entry. Define how corrections affect historical names
 now that the roster will no longer store its own copy.
 
+Reject manual deletion of a roster entry with any check-ins and explain
+why. For bulk deletion, preflight the entire selection and identify protected
+riders before deleting anything. Use a transaction to prevent partial deletion.
+
 ## 12. CSV reconciliation
 
 **Agreed.** Support both partial uploads and complete replacement lists.
@@ -277,26 +418,97 @@ Use mutually exclusive radio buttons and show a preview before committing.
 The current [roster upload](../Controllers/EventsCrud.php) removes existing
 non-finish rows before inserting the file. This can erase unrelated entries.
 
-**Proposed modes.** The table describes existing riders absent from the file.
-Retain the current protection for recorded finishes in every mode.
+### CSV identity checks
+
+**Agreed for both national and regional uploads.** Require a rider ID and
+a nonblank last name on every row. First name is optional even for a new
+regional rider. Ignore first names when matching. Public self-registration
+still requires both names for disambiguation and abuse prevention.
+
+1. Resolve the exact rider ID within the event's identification authority.
+   Reject duplicate IDs in the file. Never search for a similar ID or
+   substitute a different rider based on a name.
+2. Use the surname as an error check. For RUSA, retain the existing
+   membership and surname vetting. For an established regional code,
+   compare against the recorded surname using the same
+   [Rusa::last_name_mismatchq()](../Models/Rusa.php) algorithm. A new
+   regional code has no prior surname to compare against.
+3. For comparison only, lowercase both surnames and strip everything
+   except ASCII letters a through z. Reject if either comparison string
+   is empty or the Levenshtein distance exceeds one. This existing rule
+   rejects even identical surnames containing no ASCII letters. No new
+   transliteration scheme is planned.
+4. On acceptance, use the canonical names from section 5. For example,
+   if ID 1234 belongs to Robert SMITH, a CSV row containing Bob SMYTH
+   passes the surname check and the recorded name remains Robert SMITH.
+5. Accumulate errors across the file and identify affected records and
+   rider IDs. One surname mismatch rejects the entire upload in every
+   mode. Leave the roster and randonneur records unchanged. The organizer
+   corrects the file and uploads it again. No override, recovery dialog,
+   or interactive disambiguation is offered for CSV uploads.
+
+### Validation error report
+
+**Agreed.** Any validation error stops the entire import before the preview.
+Report all detectable errors in one pass so the organizer can correct the
+file in one edit. Show file-level problems such as missing columns separately.
+For each failed record, show the CSV row number (header is row 1), rider ID,
+submitted surname, authoritative surname when available, and each reason
+the row failed. Preserve the original spelling of both names side by side,
+as Sarah requested in [issue #64](https://github.com/ctnadovich/randowizard/issues/64).
+Use the RUSA name for national IDs and the existing regional name for regional
+IDs. Never display private contact details.
+
+Example for a RUSA upload with a June 5, 2027 finish cutoff, using fictional data.
+
+| CSV row | Rider ID | Submitted surname | RUSA surname | Reason |
+| --- | --- | --- | --- | --- |
+| 4 | 12345 | Smith Jr. | Smith | Surnames differ by more than one edit after normalization. Check the number and surname. |
+| 8 | 23456 | Jones | Brown | Surname mismatch. Membership also expires May 31, 2027, before the event finish cutoff. |
+| 11 | 34567 | Patel | — | No RUSA member found for this number. |
+| 15 | 45678 | Chen | Chen | Duplicate rider ID, first submitted on row 6. |
+
+Distinguish missing or malformed IDs, missing surnames, names with no letters
+left after normalization, and membership lookup outages. If eligibility
+could not be checked, tell the organizer to retry. Do not infer a membership
+failure from an unavailable service. Do not guess which spelling is correct
+or why two names differ.
+
+End the report with an explicit statement that no changes were saved.
+Require a corrected upload or retry. There is no option to approve a
+mismatch or import only the valid rows.
+
+### Preview and reconciliation
+
+**Agreed.** Only a successfully validated file proceeds to the preview.
+Require explicit confirmation in every mode, including merge. Canceling
+leaves the roster and randonneur records unchanged.
+
+**Agreed modes.** Preselect **Merge with existing roster**. Replacement
+requires an explicit selection. Reject empty files and files containing
+only headers or blank lines. Deliberate roster clearing is a separate
+administrative operation.
+
+Every mode preserves online registrations and any rider with a check-in
+or recorded result for this event, including preride check-ins, finishes,
+active status, DNS, DNF, and all DNQ outcomes. These protections override
+the table below, which applies to riders absent from the uploaded file.
 
 | Mode | Legacy | Manual | CSV | Online |
 | --- | --- | --- | --- | --- |
-| Merge (suggested default) | Keep | Keep | Keep | Keep |
+| Merge with existing roster (default) | Keep | Keep | Keep | Keep |
 | Replace previous CSV entries | Keep | Keep | Remove | Keep |
-| Replace non-online entries | Remove | Remove | Remove | Keep |
+| Replace all non-online entries | Remove | Remove | Remove | Keep |
 
 Retain matching entries and their original methods, results, comments, and
 waiver associations. New entries receive `csv`. Resolve or create minimal
-randonneur identities without writing private fields. A full replacement
-including online riders was discussed. Leave it out unless explicitly approved.
+randonneur identities without writing private fields.
 
 Validate the whole input before changing any roster. Show totals for additions,
 retained and protected riders, removals, and final size. Identify proposed
 removals by public name and number. Offer confirm and cancel. Recheck
 authorization and detect roster changes since preview. Require a fresh
 preview if the proposed changes differ. Apply changes transactionally.
-Decide how to protect other recorded results, check-ins, and empty uploads.
 
 ## 13. Shared roster management and future API
 
@@ -349,11 +561,18 @@ without duplicate registrations. Decide whether S3 is a launch prerequisite.
 
 ## 15. Compatibility checklist
 
+- Preserve the existing eBrevet requirement in [PostCheckin](../Controllers/PostCheckin.php).
+  A rider must already be on the specific event roster before any control or
+  result is saved. An upload cannot create a roster entry, confer consent,
+  or replace a recorded finish. Keep this check when resolving external
+  rider codes to internal randonneur IDs.
 - Inventory all uses of `rider_id`, including [Roster](../Models/Roster.php),
   [Checkin](../Models/Checkin.php), [EventProcessor](../Controllers/EventProcessor.php),
   roster CRUD, upload, vetting, results exports, and waiver creation.
 - Keep external eBrevet rider numbers and existing check-ins consistent.
-  Resolve non-RUSA external IDs before dropping any legacy identifier.
+  Audit check-in lookups by `roster_id`, numeric CSV validation, and
+  waiver character restrictions before promising support for arbitrary
+  regional codes. Preserve the external code at each interface.
 - Replace identity lookups that currently inner join `rusa`. A missing cache
   record must not hide a participant. Decide the source of country data for
   the foreign-rider flag in RUSA results when location is unavailable.
@@ -379,12 +598,13 @@ without duplicate registrations. Decide whether S3 is a launch prerequisite.
 
 ## 17. Decisions before rollout
 
-The highest priorities are the two open discussions in sections 10 and 14,
-the non-RUSA identifier mapping, and review of unresolved historical identities.
-Confirm CSV deletion policy, matching thresholds, and the public route before
-implementation. Defer JSON API work until requested.
+The highest priorities are the open discussions in sections 5, 10, and 14
+and review of unresolved historical identities.
+Confirm online matching thresholds and the public
+route before implementation. Defer JSON API work until requested.
 
 Test at minimum a last-minute RUSA join, recent renewal, expiry before finish,
 ambiguous and conflicting names, duplicate simultaneous requests, unavailable
-events, cross-region privacy, mixed-source CSV replacement, and an interrupted
-waiver. No migration or deployment is authorized by this document.
+events, direct signup attempts for non-RUSA events, cross-region privacy,
+mixed-source CSV replacement, and an interrupted waiver. Test regional code
+reuse across events, cross-region collisions, and leading zeros. No migration or deployment is authorized by this document.
